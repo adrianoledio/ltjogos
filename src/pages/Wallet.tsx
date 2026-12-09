@@ -44,6 +44,9 @@ export function Wallet() {
 
   const [qrCode, setQrCode] = useState('');
   const [qrCodeBase64, setQrCodeBase64] = useState('');
+  const [activeMerchantName, setActiveMerchantName] = useState('Adriano Ledio');
+  const [activeDepositAmount, setActiveDepositAmount] = useState<number>(0);
+  const [activeGateway, setActiveGateway] = useState<'pix_key' | 'pixup'>('pix_key');
   const [isGeneratingPix, setIsGeneratingPix] = useState(false);
   const [activeTxId, setActiveTxId] = useState<string | null>(null);
   const [successModal, setSuccessModal] = useState<{ isOpen: boolean; amount: number }>({ isOpen: false, amount: 0 });
@@ -183,21 +186,22 @@ export function Wallet() {
       setIsGeneratingPix(true);
       const bonusVal = calculateBonus(amount);
       try {
-        const settings = await db.getSettings().catch(() => ({} as any));
-        const pixupClientId = (settings?.pixupClientId || 'adrianoledio_f27410f412960abf').trim();
-        const pixupClientSecret = (settings?.pixupClientSecret || '').trim();
-        const pixupPostbackUrl = (settings?.pixupPostbackUrl || 'https://ltjogos.vercel.app/webhook').trim();
-        const pixupToken = (settings?.pixupToken || '').trim();
+        const currentSettings = await db.getSettings().catch(() => ({} as any));
+        const depositMethod: 'pix_key' | 'pixup' = currentSettings?.depositMethod || 'pix_key';
+        const pixKey = (currentSettings?.pixKey || 'adrianoledio.pix@gmail.com').trim();
+        const pixMerchantName = (currentSettings?.pixMerchantName || 'Adriano Ledio').trim();
+        const pixMerchantCity = (currentSettings?.pixMerchantCity || 'Rio de Janeiro').trim();
+        const pixupClientId = (currentSettings?.pixupClientId || 'adrianoledio_f27410f412960abf').trim();
+        const pixupClientSecret = (currentSettings?.pixupClientSecret || '').trim();
+        const pixupPostbackUrl = (currentSettings?.pixupPostbackUrl || 'https://ltjogos.vercel.app/webhook').trim();
+        const pixupToken = (currentSettings?.pixupToken || '').trim();
 
-        if (!pixupClientSecret && !pixupToken) {
+        if (depositMethod === 'pixup' && !pixupClientSecret && !pixupToken) {
           toast.error('Client Secret da PixUP não configurado. Acesse o Painel Admin > Gateway para salvar suas credenciais.');
           setIsGeneratingPix(false);
           return;
         }
 
-        let pixSuccess = false;
-
-        // 1. Send request through server-side API (safe from browser CORS)
         try {
           const response = await fetch('/api/payments/pix', {
             method: 'POST',
@@ -208,6 +212,10 @@ export function Wallet() {
               userId: user.id,
               name: user.name || 'Jogador LT Jogos',
               email: user.email || `${user.phone || 'usuario'}@ltjogos.com`,
+              depositMethod,
+              pixKey,
+              pixMerchantName,
+              pixMerchantCity,
               pixupClientId,
               pixupClientSecret,
               token: pixupToken,
@@ -218,13 +226,20 @@ export function Wallet() {
           const data = await response.json().catch(() => null);
 
           if (response.ok && data?.success && data.qrCode) {
+            const usedGateway: 'pix_key' | 'pixup' = data.gateway === 'pixup' ? 'pixup' : 'pix_key';
             setQrCode(data.qrCode);
             setQrCodeBase64(data.qrCodeBase64 || '');
             setActiveTxId(data.transactionId);
+            setActiveMerchantName(data.merchantName || pixMerchantName);
+            setActiveDepositAmount(val);
+            setActiveGateway(usedGateway);
             setShowQr(true);
-            setTransactions(await db.getTransactions());
-            toast.success('PIX gerado com sucesso via PixUP! Escaneie ou copie o código.');
-            pixSuccess = true;
+            setTransactions((await db.getTransactions()).filter((tx) => tx.userId === user.id));
+            toast.success(
+              usedGateway === 'pix_key'
+                ? 'QR Code e PIX Copia e Cola gerados! Efetue o pagamento e aguarde a aprovação.'
+                : 'PIX gerado com sucesso via PixUP! Escaneie ou copie o código.'
+            );
           } else {
             let errMsg = 'Falha ao gerar PIX.';
             if (typeof data?.error === 'string') {
@@ -234,11 +249,10 @@ export function Wallet() {
             } else if (typeof data?.message === 'string') {
               errMsg = data.message;
             } else if (response.status) {
-              errMsg = `Erro ${response.status} da PixUP. Verifique as credenciais no Admin.`;
+              errMsg = `Erro ${response.status} ao gerar o pagamento PIX.`;
             }
-            console.error("PixUP server response:", errMsg, data);
+            console.error("PIX server response:", errMsg, data);
             toast.error(errMsg);
-            pixSuccess = true;
           }
         } catch (apiErr: any) {
           console.error("API /api/payments/pix request error:", apiErr);
@@ -594,7 +608,22 @@ export function Wallet() {
                   </button>
                 </form>
               ) : (
-                <div className="text-center space-y-6 py-6 animate-in fade-in">
+                <div className="text-center space-y-5 py-4 animate-in fade-in">
+                  <div className="space-y-1">
+                    <p className="text-2xl font-display font-black text-brand-primary tabular-nums">
+                      R$ {(activeDepositAmount || parseFloat(amount) || 0).toFixed(2)}
+                    </p>
+                    <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-white/60">
+                      <span>{activeMerchantName}</span>
+                      {activeTxId && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono text-white/50">{activeTxId}</span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
                   <div className="bg-white p-4 rounded-3xl inline-block shadow-2xl shadow-emerald-500/20">
                     {qrCodeBase64 ? (
                       <img 
@@ -602,44 +631,75 @@ export function Wallet() {
                         alt="QR Code PIX" 
                         className="w-48 h-48 rounded-xl object-contain mx-auto" 
                       />
-                    ) : qrCode ? (
-                      <img 
-                        src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(qrCode)}`} 
-                        alt="QR Code PIX" 
-                        className="w-48 h-48 rounded-xl object-contain mx-auto" 
-                      />
                     ) : (
                       <QrCode size={150} className="text-black" />
                     )}
                   </div>
-                  <div className="space-y-2">
-                    <p className="text-xs text-white/70 font-bold uppercase tracking-widest">Escaneie o QR Code</p>
-                    <p className="text-[10px] text-white/40">ou copie o código PIX abaixo</p>
+
+                  <div className="space-y-1">
+                    <p className="text-xs text-white/80 font-bold uppercase tracking-widest">Escaneie o QR Code</p>
+                    <p className="text-xs text-white/50">ou utilize o PIX Copia e Cola abaixo</p>
                   </div>
                   
                   {qrCode && (
-                    <div className="bg-black/40 border border-white/10 rounded-2xl p-4 flex items-center gap-3">
-                      <p className="text-[10px] font-mono text-white/60 truncate flex-1">{qrCode}</p>
+                    <div className="bg-black/40 border border-white/10 rounded-2xl p-3 flex items-center gap-3 text-left">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-white/40 mb-0.5">PIX Copia e Cola</p>
+                        <p className="text-xs font-mono text-white/75 truncate">{qrCode}</p>
+                      </div>
                       <button 
+                        type="button"
                         onClick={() => {
                           navigator.clipboard.writeText(qrCode);
-                          toast.success('Código PIX copiado!');
+                          toast.success('Código PIX Copia e Cola copiado!');
                         }}
-                        className="bg-emerald-500/20 text-emerald-400 p-2 rounded-xl hover:bg-emerald-500/30 transition-all"
+                        className="min-h-[44px] px-4 bg-emerald-500/20 text-emerald-400 text-xs font-bold rounded-xl hover:bg-emerald-500/30 transition-all shrink-0 whitespace-nowrap"
                       >
-                        Copiar
+                        Copiar Código
                       </button>
                     </div>
                   )}
                   
-                  <div className="flex items-center justify-center gap-3 text-emerald-400">
-                    <div className="w-4 h-4 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
-                    <span className="text-[10px] font-bold uppercase tracking-widest">Aguardando pagamento...</span>
+                  <div className="flex items-center justify-center gap-3 text-emerald-400 pt-1">
+                    <div className="w-4 h-4 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin shrink-0" />
+                    <span className="text-xs font-semibold">
+                      {activeGateway === 'pix_key'
+                        ? 'Aguardando confirmação do pagamento pelo administrador...'
+                        : 'Aguardando pagamento...'}
+                    </span>
                   </div>
+
+                  {(() => {
+                    const depositVal = activeDepositAmount || parseFloat(amount) || 0;
+                    const whatsappMessage = [
+                      'Olá! Já paguei o PIX do meu depósito na LT Jogos.',
+                      '',
+                      `Nome: ${user.name || 'Não informado'}`,
+                      `E-mail: ${user.email || 'Não informado'}`,
+                      `WhatsApp/Telefone: ${user.phone || 'Não informado'}`,
+                      `Valor do depósito: R$ ${depositVal.toFixed(2)}`,
+                      ...(activeTxId ? [`ID da transação: ${activeTxId}`] : []),
+                    ].join('\n');
+                    const whatsappUrl = `https://wa.me/5521982331392?text=${encodeURIComponent(whatsappMessage)}`;
+
+                    return (
+                      <a
+                        href={whatsappUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => toast.success('Abrindo WhatsApp para confirmar seu PIX!')}
+                        className="w-full min-h-[48px] px-5 py-3 bg-[#25D366] hover:bg-[#22c35e] text-black font-display font-black text-xs uppercase tracking-widest rounded-2xl transition-all shadow-lg shadow-[#25D366]/20 flex items-center justify-center gap-2"
+                      >
+                        <MessageCircle size={16} />
+                        Já Paguei o Pix
+                      </a>
+                    );
+                  })()}
                   
                   <button 
+                    type="button"
                     onClick={() => setShowQr(false)}
-                    className="text-[10px] text-white/40 hover:text-white uppercase tracking-widest font-bold mt-4"
+                    className="min-h-[44px] px-6 text-xs text-white/50 hover:text-white uppercase tracking-widest font-bold"
                   >
                     Voltar
                   </button>
@@ -651,8 +711,8 @@ export function Wallet() {
                 <div className="flex gap-2.5 p-3 rounded-xl bg-white/[0.01] border border-white/5">
                   <ShieldCheck size={16} className="text-emerald-400 shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="text-[10px] font-bold text-white uppercase tracking-wide">PIX Instantâneo</h4>
-                    <p className="text-[9px] text-white/55 leading-snug mt-0.5">Crédito liberado na sua carteira de forma 100% automática em segundos.</p>
+                    <h4 className="text-[10px] font-bold text-white uppercase tracking-wide">PIX Verificado</h4>
+                    <p className="text-[9px] text-white/55 leading-snug mt-0.5">Pagamento direto via PIX com liberação rápida após conferência na sua conta.</p>
                   </div>
                 </div>
                 <div className="flex gap-2.5 p-3 rounded-xl bg-white/[0.01] border border-white/5">

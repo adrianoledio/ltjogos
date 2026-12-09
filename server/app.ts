@@ -3,6 +3,7 @@ import { db } from "./lib/firebase-admin";
 import path from "path";
 import { sendDepositNotificationEmail } from "./lib/sendDepositEmail";
 import { verifyAndApprovePayment, syncAllPendingDeposits } from "./services/checkStatus";
+import { generatePixPayload, generatePixQrDataUrl } from "./lib/pixEmv";
 import { RtpMonitor } from "./rtpMonitor";
 import {
   computeTattooSlotOutcome,
@@ -345,7 +346,12 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
     try {
       const { id, userId, type, amount, status, date, gameId, metadata } = req.body;
       const txObj = { id, userId, type, amount, status, date, gameId, metadata: metadata || null };
-      inMemoryTransactions.unshift(txObj);
+      const existingIdx = inMemoryTransactions.findIndex(t => t.id === id);
+      if (existingIdx >= 0) {
+        inMemoryTransactions[existingIdx] = txObj;
+      } else {
+        inMemoryTransactions.unshift(txObj);
+      }
       
       if (id) {
         await db.collection("transactions").doc(id).set(txObj, { merge: true });
@@ -744,7 +750,7 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
     }
   });
 
-  // PixUP Gateway Endpoints
+  // PIX Payment Endpoint (Direct PIX Key default or PixUP Gateway)
   app.post("/api/payments/pix", async (req, res) => {
     try {
       const {
@@ -754,6 +760,10 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
         name,
         cpf,
         bonus,
+        depositMethod: clientMethod,
+        pixKey: clientPixKey,
+        pixMerchantName: clientMerchantName,
+        pixMerchantCity: clientMerchantCity,
         clientId: clientPassedId,
         clientSecret: clientPassedSecret,
         pixupClientId: clientPassedPixupId,
@@ -761,7 +771,100 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
         token: clientToken,
         postbackUrl: clientPostback
       } = req.body;
-      
+
+      let settings: any = inMemorySettings ? { ...inMemorySettings } : null;
+      try {
+        const docSnap = await db.collection("settings").doc("global").get();
+        if (docSnap.exists) {
+          const settingsData = docSnap.data();
+          if (settingsData && settingsData.data) {
+            settings = typeof settingsData.data === 'string' ? JSON.parse(settingsData.data) : settingsData.data;
+          }
+        }
+      } catch (e) {
+        logSupabaseError("Não foi possível buscar configurações do Firestore", e);
+      }
+
+      const depositMethod = (clientMethod || settings?.depositMethod || "pix_key").trim();
+      const txId = 'tx_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+      const payerEmail = email && email.includes("@") ? email : "usuario@ltjogos.com";
+      const payerName = name && name.trim().length > 0 ? name.trim() : "Jogador LT Jogos";
+      const numericAmount = Number(Number(amount).toFixed(2));
+
+      if (!numericAmount || isNaN(numericAmount) || numericAmount <= 0) {
+        return res.status(400).json({ error: "Informe um valor válido para depósito." });
+      }
+
+      // Direct PIX Key mode (default)
+      if (depositMethod !== "pixup") {
+        const pixKey = (clientPixKey || settings?.pixKey || "adrianoledio.pix@gmail.com").trim();
+        const pixMerchantName = (clientMerchantName || settings?.pixMerchantName || "Adriano Ledio").trim();
+        const pixMerchantCity = (clientMerchantCity || settings?.pixMerchantCity || "Rio de Janeiro").trim();
+
+        if (!pixKey) {
+          return res.status(400).json({ error: "Chave PIX não configurada no painel Admin." });
+        }
+
+        const qrCode = generatePixPayload({
+          pixKey,
+          merchantName: pixMerchantName,
+          merchantCity: pixMerchantCity,
+          amount: numericAmount,
+          txId
+        });
+        const qrCodeBase64 = await generatePixQrDataUrl(qrCode);
+
+        const metadata = {
+          gateway: "pix_key",
+          pixKey,
+          pixMerchantName,
+          bonus: Number(bonus || 0),
+          qrCode
+        };
+
+        const txRecord = {
+          id: txId,
+          userId,
+          type: "deposit",
+          amount: numericAmount,
+          status: "pending",
+          date: new Date().toISOString(),
+          metadata
+        };
+
+        inMemoryTransactions.unshift(txRecord);
+
+        try {
+          if (userId) {
+            const existingUser = await db.collection("users").doc(userId).get();
+            if (!existingUser.exists) {
+              await db.collection("users").doc(userId).set({
+                id: userId,
+                name: payerName,
+                email: payerEmail,
+                role: "player"
+              }, { merge: true });
+            }
+          }
+
+          await db.collection("transactions").doc(txId).set(txRecord);
+        } catch (txErr) {
+          logSupabaseError("Erro ao salvar transação pendente no Firestore", txErr);
+        }
+
+        return res.json({
+          success: true,
+          gateway: "pix_key",
+          transactionId: txId,
+          pixKey,
+          merchantName: pixMerchantName,
+          merchantCity: pixMerchantCity,
+          qrCode,
+          qrCodeBase64
+        });
+      }
+
+      // PixUP Gateway mode (optional)
       let clientId = (clientPassedPixupId || clientPassedId || "").trim() ||
         process.env.PIXUP_CLIENT_ID ||
         process.env.VITE_PIXUP_CLIENT_ID || "";
@@ -777,26 +880,12 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
       let directToken = (clientToken || "").trim() ||
         process.env.PIXUP_API_TOKEN ||
         process.env.PIXUP_TOKEN || "";
-      
-      let settings: any = null;
-      if ((!clientId || !clientSecret) && !directToken) {
-        try {
-          const docSnap = await db.collection("settings").doc("global").get();
-          if (docSnap.exists) {
-            const settingsData = docSnap.data();
-            if (settingsData && settingsData.data) {
-              settings = typeof settingsData.data === 'string' ? JSON.parse(settingsData.data) : settingsData.data;
-              if (settings) {
-                if (!clientId) clientId = (settings.pixupClientId || "").trim();
-                if (!clientSecret) clientSecret = (settings.pixupClientSecret || "").trim();
-                if (settings.pixupPostbackUrl) postback_url = settings.pixupPostbackUrl.trim();
-                if (!directToken && settings.pixupToken) directToken = settings.pixupToken.trim();
-              }
-            }
-          }
-        } catch (e) {
-          logSupabaseError("Não foi possível buscar configurações do Firestore", e);
-        }
+
+      if (settings) {
+        if (!clientId) clientId = (settings.pixupClientId || "").trim();
+        if (!clientSecret) clientSecret = (settings.pixupClientSecret || "").trim();
+        if (settings.pixupPostbackUrl) postback_url = settings.pixupPostbackUrl.trim();
+        if (!directToken && settings.pixupToken) directToken = settings.pixupToken.trim();
       }
 
       if (!clientId) {
@@ -828,10 +917,6 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
           error: "Credenciais da PixUP não configuradas. Adicione seu Client Secret no painel Admin (Configurações > Gateway)."
         });
       }
-
-      const txId = 'tx_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
-      const payerEmail = email && email.includes("@") ? email : "usuario@ltjogos.com";
-      const payerName = name && name.trim().length > 0 ? name.trim() : "Jogador LT Jogos";
 
       let cleanDoc = (cpf || "").replace(/\D/g, "");
       if (!cleanDoc || cleanDoc.length < 11) {

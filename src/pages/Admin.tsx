@@ -192,6 +192,8 @@ export function Admin() {
 
       if (approvedCount > 0) {
         toast.success(`${approvedCount} depósito(s) aprovado(s) com sucesso!`);
+      } else if ((settings?.depositMethod || 'pix_key') !== 'pixup') {
+        toast.info("Lista de depósitos atualizada. Aprove manualmente após conferir o PIX recebido.");
       } else {
         toast.info("Nenhum depósito pendente com pagamento aprovado na PixUP.");
       }
@@ -1594,56 +1596,68 @@ export function Admin() {
                         </td>
                       </tr>
                     ) : (
-                      transactions.filter(t => t.type === 'deposit' && t.status === 'pending').slice(0, 50).map((tx) => (
-                        <tr key={tx.id} className={`group transition-colors ${theme === 'dark' ? 'hover:bg-white/5' : 'hover:bg-gray-50'}`}>
-                          <td className={`px-2 py-1.5 text-[8px] font-black uppercase tracking-widest ${theme === 'dark' ? 'text-white/30' : 'text-gray-500'}`}>
-                            {new Date(tx.date).toLocaleDateString()}
-                          </td>
-                          <td className="px-2 py-1.5">
-                            <div className="flex items-center gap-1.5">
-                              <div className={`w-5 h-5 rounded-full flex items-center justify-center font-black text-[8px] ${theme === 'dark' ? 'bg-white/10 text-white' : 'bg-gray-100 text-gray-900'}`}>
-                                {(users.find(u => u.id === tx.userId)?.name || 'U')[0]}
+                      transactions.filter(t => t.type === 'deposit' && t.status === 'pending').slice(0, 50).map((tx) => {
+                        const txMeta = typeof tx.metadata === 'string' ? (() => { try { return JSON.parse(tx.metadata); } catch { return {}; } })() : (tx.metadata || {});
+                        const txGateway = txMeta?.gateway === 'pixup' ? 'PixUP' : 'Chave PIX';
+                        const txBonus = Number(txMeta?.bonus || 0);
+                        const txUser = users.find(u => u.id === tx.userId);
+                        return (
+                          <tr key={tx.id} className={`group transition-colors ${theme === 'dark' ? 'hover:bg-white/5' : 'hover:bg-gray-50'}`}>
+                            <td className={`px-2 py-2 text-[9px] font-bold tabular-nums ${theme === 'dark' ? 'text-white/50' : 'text-gray-500'}`}>
+                              <div>{new Date(tx.date).toLocaleDateString()}</div>
+                              <div className="text-[8px] font-mono opacity-60">{tx.id}</div>
+                            </td>
+                            <td className="px-2 py-2">
+                              <div className="flex items-center gap-1.5">
+                                <div className={`w-6 h-6 rounded-full flex items-center justify-center font-black text-[9px] shrink-0 ${theme === 'dark' ? 'bg-white/10 text-white' : 'bg-gray-100 text-gray-900'}`}>
+                                  {(txUser?.name || 'U')[0]}
+                                </div>
+                                <div className="flex flex-col min-w-0">
+                                  <span className={`text-[10px] font-black truncate ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
+                                    {txUser?.name || 'Usuário'}
+                                  </span>
+                                  <span className={`text-[8px] font-medium truncate ${theme === 'dark' ? 'text-white/40' : 'text-gray-500'}`}>
+                                    {(txUser?.phone || txUser?.email || 'sem-contato')} · {txGateway}
+                                  </span>
+                                </div>
                               </div>
-                              <div className="flex flex-col">
-                                <span className={`text-[9px] font-black ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
-                                  {users.find(u => u.id === tx.userId)?.name || 'Unknown'}
-                                </span>
-                                <span className={`text-[7px] font-bold ${theme === 'dark' ? 'text-white/30' : 'text-gray-400'}`}>
-                                  {users.find(u => u.id === tx.userId)?.phone || users.find(u => u.id === tx.userId)?.email || 'no-phone'}
-                                </span>
+                            </td>
+                            <td className="px-2 py-2 tabular-nums">
+                              <div className={`font-mono font-black text-[10px] ${theme === 'dark' ? 'text-emerald-400' : 'text-emerald-600'}`}>
+                                R$ {Number(tx.amount).toFixed(2)}
                               </div>
-                            </div>
-                          </td>
-                          <td className="px-2 py-1.5">
-                            <span className={`font-mono font-black text-[9px] ${theme === 'dark' ? 'text-emerald-400' : 'text-emerald-600'}`}>
-                              R$ {tx.amount.toFixed(2)}
-                            </span>
-                          </td>
-                          <td className="px-2 py-1.5">
-                            <span className={`px-1 py-0.5 rounded-full text-[6px] font-black uppercase tracking-widest ${
-                              theme === 'dark' ? 'bg-yellow-500/10 text-yellow-500' : 'bg-yellow-50 text-yellow-600'
-                            }`}>
-                              Pendente
-                            </span>
-                          </td>
-                          <td className="px-2 py-1.5 text-right">
-                            <div className="flex items-center justify-end gap-1">
-                              <button 
-                                onClick={() => handleApproveDeposit(tx)}
-                                className={`p-1 rounded-lg transition-all ${theme === 'dark' ? 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500 hover:text-white' : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white'}`}
-                              >
-                                <CheckCircle size={10} />
-                              </button>
-                              <button 
-                                onClick={() => handleRejectDeposit(tx)}
-                                className={`p-1 rounded-lg transition-all ${theme === 'dark' ? 'bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white' : 'bg-red-50 text-red-600 hover:bg-red-600 hover:text-white'}`}
-                              >
-                                <XCircle size={10} />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))
+                              {txBonus > 0 && (
+                                <div className={`text-[8px] font-bold ${theme === 'dark' ? 'text-amber-400/80' : 'text-amber-600'}`}>
+                                  + R$ {txBonus.toFixed(2)} bônus
+                                </div>
+                              )}
+                            </td>
+                            <td className="px-2 py-2">
+                              <span className={`text-[9px] font-bold ${theme === 'dark' ? 'text-yellow-400' : 'text-yellow-600'}`}>
+                                Pendente
+                              </span>
+                            </td>
+                            <td className="px-2 py-2 text-right">
+                              <div className="flex items-center justify-end gap-1.5">
+                                <button 
+                                  onClick={() => handleApproveDeposit(tx)}
+                                  title="Aprovar depósito e creditar saldo"
+                                  className={`px-2.5 py-1.5 rounded-lg text-[9px] font-black flex items-center gap-1 transition-all ${theme === 'dark' ? 'bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500 hover:text-white' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white'}`}
+                                >
+                                  <CheckCircle size={12} /> Aprovar
+                                </button>
+                                <button 
+                                  onClick={() => handleRejectDeposit(tx)}
+                                  title="Rejeitar depósito"
+                                  className={`p-1.5 rounded-lg transition-all ${theme === 'dark' ? 'bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white' : 'bg-red-50 text-red-600 hover:bg-red-600 hover:text-white'}`}
+                                >
+                                  <XCircle size={12} />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
                     )}
                   </tbody>
                 </table>
@@ -2270,12 +2284,12 @@ export function Admin() {
         )}
 
         {activeTab === 'gateway' && (
-          <div className="animate-in fade-in max-w-lg">
-            <div className="flex items-center justify-between mb-3">
+          <div className="animate-in fade-in max-w-lg space-y-4">
+            <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-base font-black tracking-tighter uppercase">Gateway de Pagamento (PixUP)</h2>
+                <h2 className="text-base font-black tracking-tighter uppercase">Pagamentos & Gateway PIX</h2>
                 <p className={`text-[9px] font-medium mt-0.5 ${theme === 'dark' ? 'text-white/40' : 'text-gray-500'}`}>
-                  Configure seu Client ID, Client Secret e URL de Postback para processamento automático de PIX.
+                  Escolha entre Chave PIX Direta (QR Code + Copia e Cola com aprovação manual) ou PixUP OAuth.
                 </p>
               </div>
               <button
@@ -2291,14 +2305,137 @@ export function Admin() {
               </button>
             </div>
 
-            <div className={`p-4 rounded-2xl border ${theme === 'dark' ? 'bg-white/5 border-white/10' : 'bg-white border-gray-100 shadow-sm'}`}>
+            {/* Active Deposit Mode Segmented Control */}
+            <div className={`p-1.5 rounded-xl border flex gap-1.5 ${theme === 'dark' ? 'bg-black/40 border-white/10' : 'bg-gray-100 border-gray-200'}`}>
+              <button
+                type="button"
+                onClick={() => setSettings({ ...settings, depositMethod: 'pix_key' })}
+                className={`flex-1 py-2 px-3 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap ${
+                  (settings.depositMethod || 'pix_key') === 'pix_key'
+                    ? 'bg-emerald-500 text-white shadow-sm'
+                    : theme === 'dark'
+                    ? 'text-white/50 hover:text-white'
+                    : 'text-gray-500 hover:text-gray-900'
+                }`}
+              >
+                Chave PIX Direta (Ativo)
+              </button>
+              <button
+                type="button"
+                onClick={() => setSettings({ ...settings, depositMethod: 'pixup' })}
+                className={`flex-1 py-2 px-3 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap ${
+                  settings.depositMethod === 'pixup'
+                    ? 'bg-emerald-500 text-white shadow-sm'
+                    : theme === 'dark'
+                    ? 'text-white/50 hover:text-white'
+                    : 'text-gray-500 hover:text-gray-900'
+                }`}
+              >
+                Gateway PixUP
+              </button>
+            </div>
+
+            {/* Direct PIX Key Card */}
+            <div className={`p-4 rounded-2xl border transition-all ${
+              (settings.depositMethod || 'pix_key') === 'pix_key'
+                ? theme === 'dark'
+                  ? 'bg-white/5 border-emerald-500/40'
+                  : 'bg-white border-emerald-500/40 shadow-sm'
+                : theme === 'dark'
+                ? 'bg-white/[0.02] border-white/5 opacity-60'
+                : 'bg-gray-50 border-gray-200 opacity-75'
+            }`}>
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-emerald-500/10 flex items-center justify-center">
+                    <Zap size={16} className="text-emerald-500" />
+                  </div>
+                  <div>
+                    <h3 className="text-[10px] font-black uppercase tracking-widest">Chave PIX Direta (Padrão Banco Central)</h3>
+                    <p className={`text-[8px] font-bold uppercase tracking-widest ${theme === 'dark' ? 'text-emerald-400' : 'text-emerald-600'}`}>
+                      QR Code + PIX Copia e Cola · Aprovação Manual em Depósitos
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <div className="space-y-0.5">
+                  <label className={`block text-[8px] font-black uppercase tracking-widest ${theme === 'dark' ? 'text-white/40' : 'text-gray-500'}`}>
+                    Chave PIX Recebedora
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.pixKey ?? 'adrianoledio.pix@gmail.com'}
+                    onChange={(e) => setSettings({ ...settings, pixKey: e.target.value })}
+                    placeholder="adrianoledio.pix@gmail.com"
+                    className={`w-full rounded-lg px-2.5 py-2 text-[11px] font-mono font-bold transition-all outline-none border ${
+                      theme === 'dark' ? 'bg-black/40 border-white/10 text-white focus:border-emerald-500/50' : 'bg-white border-gray-200 text-gray-900 focus:border-emerald-500/50'
+                    }`}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-0.5">
+                    <label className={`block text-[8px] font-black uppercase tracking-widest ${theme === 'dark' ? 'text-white/40' : 'text-gray-500'}`}>
+                      Nome do Recebedor (máx. 25)
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={25}
+                      value={settings.pixMerchantName ?? 'Adriano Ledio'}
+                      onChange={(e) => setSettings({ ...settings, pixMerchantName: e.target.value })}
+                      placeholder="Adriano Ledio"
+                      className={`w-full rounded-lg px-2.5 py-2 text-[10px] font-bold transition-all outline-none border ${
+                        theme === 'dark' ? 'bg-black/40 border-white/10 text-white focus:border-emerald-500/50' : 'bg-white border-gray-200 text-gray-900 focus:border-emerald-500/50'
+                      }`}
+                    />
+                  </div>
+                  <div className="space-y-0.5">
+                    <label className={`block text-[8px] font-black uppercase tracking-widest ${theme === 'dark' ? 'text-white/40' : 'text-gray-500'}`}>
+                      Cidade do Recebedor (máx. 15)
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={15}
+                      value={settings.pixMerchantCity ?? 'Rio de Janeiro'}
+                      onChange={(e) => setSettings({ ...settings, pixMerchantCity: e.target.value })}
+                      placeholder="Rio de Janeiro"
+                      className={`w-full rounded-lg px-2.5 py-2 text-[10px] font-bold transition-all outline-none border ${
+                        theme === 'dark' ? 'bg-black/40 border-white/10 text-white focus:border-emerald-500/50' : 'bg-white border-gray-200 text-gray-900 focus:border-emerald-500/50'
+                      }`}
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleSettingsSave}
+                  className="w-full py-2.5 px-3 rounded-xl font-black text-[10px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all bg-emerald-600 text-white hover:bg-emerald-700 shadow-lg shadow-emerald-600/20"
+                >
+                  <Save size={12} />
+                  Salvar Configuração PIX
+                </button>
+              </div>
+            </div>
+
+            {/* PixUP Optional Card */}
+            <div className={`p-4 rounded-2xl border transition-all ${
+              settings.depositMethod === 'pixup'
+                ? theme === 'dark'
+                  ? 'bg-white/5 border-emerald-500/40'
+                  : 'bg-white border-emerald-500/40 shadow-sm'
+                : theme === 'dark'
+                ? 'bg-white/[0.02] border-white/5 opacity-60'
+                : 'bg-gray-50 border-gray-200 opacity-75'
+            }`}>
               <div className="flex items-center gap-2.5 mb-4">
                 <div className="w-8 h-8 rounded-xl bg-emerald-500/10 flex items-center justify-center">
                   <Zap size={16} className="text-emerald-500" />
                 </div>
                 <div>
-                  <h3 className="text-[10px] font-black uppercase tracking-widest">PixUP Gateway (OAuth 2.0 PIX)</h3>
-                  <p className={`text-[8px] font-bold uppercase tracking-widest ${theme === 'dark' ? 'text-emerald-400' : 'text-emerald-600'}`}>Autenticação Client ID & Secret</p>
+                  <h3 className="text-[10px] font-black uppercase tracking-widest">PixUP Gateway (Opcional · OAuth 2.0)</h3>
+                  <p className={`text-[8px] font-bold uppercase tracking-widest ${theme === 'dark' ? 'text-white/50' : 'text-gray-500'}`}>Usado apenas quando "Gateway PixUP" estiver selecionado acima</p>
                 </div>
               </div>
 
@@ -2354,29 +2491,10 @@ export function Admin() {
                   </p>
                 </div>
 
-                <div className={`p-2.5 rounded-xl border ${theme === 'dark' ? 'bg-emerald-500/5 border-emerald-500/10' : 'bg-emerald-50 border-emerald-100'}`}>
-                  <div className="flex gap-1.5">
-                    <div className="w-4 h-4 rounded-full bg-emerald-500 flex items-center justify-center flex-shrink-0">
-                      <span className="text-[8px] font-black text-white">✓</span>
-                    </div>
-                    <div className="space-y-0.5">
-                      <p className={`text-[9px] font-bold leading-relaxed ${theme === 'dark' ? 'text-emerald-200/80' : 'text-emerald-800'}`}>
-                        URL configurada para Webhook:
-                      </p>
-                      <code className="block bg-black/30 p-1 rounded text-[8px] text-emerald-400 font-mono select-all break-all">
-                        {settings.pixupPostbackUrl || "https://ltjogos.vercel.app/webhook"}
-                      </code>
-                      <p className={`text-[7px] font-medium mt-0.5 ${theme === 'dark' ? 'text-white/40' : 'text-gray-500'}`}>
-                        Recebe eventos de confirmação <code className="text-emerald-400">cashin.confirmed</code> e aprova saldo instantaneamente.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
                 <div className={`p-3 rounded-xl border space-y-2 ${theme === 'dark' ? 'bg-white/[0.02] border-white/5' : 'bg-gray-50 border-gray-200'}`}>
                   <div className="flex items-center justify-between">
                     <p className={`text-[8px] font-black uppercase tracking-widest ${theme === 'dark' ? 'text-emerald-400' : 'text-emerald-600'}`}>Notificações de Depósito Aprovado</p>
-                    <span className="text-[7px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Ativo</span>
+                    <span className="text-[7px] font-bold text-emerald-400">Ativo</span>
                   </div>
                   <p className={`text-[8px] font-medium ${theme === 'dark' ? 'text-white/50' : 'text-gray-600'}`}>
                     Destino: <strong className={theme === 'dark' ? 'text-white' : 'text-gray-900'}>lediotattoo@proton.me</strong> (Envia valor e telefone a cada depósito aprovado)

@@ -83,6 +83,10 @@ export interface SystemSettings {
   lastPlatformPrizeDate: string;
   gamePrizes: GamePrizeConfig[];
   referralsForFirstWithdrawal: number;
+  depositMethod?: 'pix_key' | 'pixup';
+  pixKey?: string;
+  pixMerchantName?: string;
+  pixMerchantCity?: string;
   pixupClientId?: string;
   pixupClientSecret?: string;
   pixupPostbackUrl?: string;
@@ -265,6 +269,10 @@ const DEFAULT_SETTINGS: SystemSettings = {
   limitePlataformaDiario: 500,
   platformDailyPrizeTotal: 0,
   lastPlatformPrizeDate: new Date().toISOString().split('T')[0],
+  depositMethod: 'pix_key',
+  pixKey: 'adrianoledio.pix@gmail.com',
+  pixMerchantName: 'Adriano Ledio',
+  pixMerchantCity: 'Rio de Janeiro',
   pixupClientId: 'adrianoledio_f27410f412960abf',
   pixupClientSecret: '',
   pixupPostbackUrl: 'https://ltjogos.vercel.app/webhook',
