@@ -39,7 +39,7 @@ export function HeroCarousel() {
         const active = allGames.filter(g => g.active);
         setActiveGames(active);
         // Preload banner images into persistent cache
-        const bannerUrls = active.map(g => g.bgPage || g.thumbnail).filter(Boolean);
+        const bannerUrls = active.map(g => g.thumbnail || g.bgPage).filter(Boolean);
         preloadAssets(bannerUrls, 'image').catch(() => {});
       } catch (error) {
         console.error('Error loading active games for carousel:', error);
@@ -68,7 +68,7 @@ export function HeroCarousel() {
 
         return {
           id: game.id,
-          image: game.bgPage || game.thumbnail || '/assets/aistudio/mystik-ink_eeb7e131.jpg',
+          image: game.thumbnail || game.bgPage || '/assets/aistudio/mystik-ink_eeb7e131.jpg',
           title: game.name.toUpperCase(),
           subtitle: `${categoryLabel} • Aposta Mínima: R$ ${game.minBet.toFixed(2)}`,
           cta: 'JOGAR AGORA',

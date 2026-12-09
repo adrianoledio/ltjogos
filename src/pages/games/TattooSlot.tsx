@@ -10,6 +10,7 @@ import { ArrowLeft, Info, HelpCircle, Coins, Zap, Minus, Plus, RefreshCw, Volume
 import { GameLoader } from '../../components/GameLoader';
 import { ConfirmExitModal } from '../../components/ConfirmExitModal';
 import { GameAlertModal } from '../../components/GameAlertModal';
+import { GameBackgroundStage } from '../../components/GameBackgroundStage';
 import { triggerWinConfetti, triggerBigWinConfetti } from '../../lib/confetti';
 
 // Symbols definitions
@@ -958,7 +959,324 @@ export function TattooSlot() {
   };
 
   return (
-    <div className="fixed inset-0 bg-black text-white font-sans flex flex-col justify-between overflow-hidden select-none h-screen w-screen z-50">
+    <GameBackgroundStage
+      salonBg={gameConfig?.bgPage}
+      fallbackSalonBg="/assets/aistudio/tattoo-slot_e8c40853.jpg"
+      machineBg={gameConfig?.bgContainer}
+      machineBaseClass="bg-black/95"
+      maxWidthClass="max-w-[460px]"
+      className="font-sans"
+      overlays={
+        <>
+          <AnimatePresence>
+            {!isGameLoaded && (
+              <GameLoader 
+                backgroundImage={gameConfig?.bgPage || "/assets/aistudio/tattoo-slot_e8c40853.jpg"} 
+                gameName="Tattoo Slot" 
+                onComplete={() => setIsGameLoaded(true)} 
+              />
+            )}
+          </AnimatePresence>
+
+          <AnimatePresence>
+            {showBigWin && (
+              <BigWinCelebration
+                amount={winAmount}
+                onComplete={() => {
+                  setShowBigWin(false);
+                  setIsShaking(false);
+                }}
+              />
+            )}
+          </AnimatePresence>
+
+          {/* INFORMATION / PAYTABLE MODAL */}
+          <AnimatePresence>
+            {showInfoModal && (
+              <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+                <motion.div 
+                  initial={{ scale: 0.9, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.9, opacity: 0 }}
+                  className="bg-neutral-900 border border-white/10 rounded-3xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-6 text-white relative"
+                >
+                  <button 
+                    onClick={() => {
+                      playSfx('click');
+                      setShowInfoModal(false);
+                    }}
+                    className="absolute top-4 right-4 text-white/50 hover:text-white"
+                  >
+                    <X size={20} />
+                  </button>
+
+                  <h2 className="text-2xl font-black text-amber-400 mb-4 uppercase tracking-tight">
+                    Instruções & Tabela de Pagamentos
+                  </h2>
+
+                  <p className="text-xs text-white/70 mb-4 leading-relaxed">
+                    <strong>Tattoo Slot</strong> é um jogo de slots dinâmico com 5 colunas e 3 linhas, que utiliza o sistema de <strong>Caminhos de Vitória (Ways to Win)</strong>. Símbolos adjacentes idênticos de esquerda para a direita, começando na primeira coluna, premiam vitória!
+                  </p>
+
+                  <div className="space-y-4">
+                    <h3 className="text-sm font-black text-purple-400 uppercase tracking-wider border-b border-white/5 pb-1">
+                      Símbolos Especiais
+                    </h3>
+                    
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="flex gap-2 items-center bg-black/30 p-2.5 rounded-2xl border border-white/5">
+                        <div className="w-10 h-10 flex-shrink-0 bg-neutral-950 rounded-xl overflow-hidden">
+                          {renderTattooSymbol('WILD')}
+                        </div>
+                        <div>
+                          <p className="text-xs font-black text-white">WILD</p>
+                          <p className="text-[9px] text-white/60">Substitui todos os símbolos exceto SCATTER.</p>
+                        </div>
+                      </div>
+
+                      <div className="flex gap-2 items-center bg-black/30 p-2.5 rounded-2xl border border-white/5">
+                        <div className="w-10 h-10 flex-shrink-0 bg-neutral-950 rounded-xl overflow-hidden">
+                          {renderTattooSymbol('SCATTER')}
+                        </div>
+                        <div>
+                          <p className="text-xs font-black text-teal-300">SCATTER</p>
+                          <p className="text-[9px] text-white/60">3 ou mais ativam 10 Rodadas Grátis!</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <h3 className="text-sm font-black text-amber-400 uppercase tracking-wider border-b border-white/5 pb-1">
+                      Multiplicadores de Símbolo (Multiplicado pela Aposta Base)
+                    </h3>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                      <div className="bg-black/35 p-2 rounded-xl text-center">
+                        <span className="text-xs font-black text-red-500 block">TRUE LOVE (HEART)</span>
+                        <span className="text-[10px] text-white/50 block font-mono">5x: 12.0 | 4x: 5.0 | 3x: 2.5</span>
+                      </div>
+                      <div className="bg-black/35 p-2 rounded-xl text-center">
+                        <span className="text-xs font-black text-yellow-500 block">MÁQUINA</span>
+                        <span className="text-[10px] text-white/50 block font-mono">5x: 8.0 | 4x: 4.0 | 3x: 2.0</span>
+                      </div>
+                      <div className="bg-black/35 p-2 rounded-xl text-center">
+                        <span className="text-xs font-black text-rose-500 block">TINTA</span>
+                        <span className="text-[10px] text-white/50 block font-mono">5x: 6.0 | 4x: 3.0 | 3x: 1.5</span>
+                      </div>
+                      <div className="bg-black/35 p-2 rounded-xl text-center">
+                        <span className="text-xs font-black text-gray-400 block">BOTAS</span>
+                        <span className="text-[10px] text-white/50 block font-mono">5x: 5.0 | 4x: 2.5 | 3x: 1.2</span>
+                      </div>
+                      <div className="bg-black/35 p-2 rounded-xl text-center">
+                        <span className="text-xs font-black text-blue-400 block">AGULHA</span>
+                        <span className="text-[10px] text-white/50 block font-mono">5x: 4.0 | 4x: 2.0 | 3x: 1.0</span>
+                      </div>
+                      <div className="bg-black/35 p-2 rounded-xl text-center">
+                        <span className="text-xs font-black text-purple-400 block">REALEZA (A, K, Q...)</span>
+                        <span className="text-[10px] text-white/50 block font-mono">Até 2.5x por vitória</span>
+                      </div>
+                    </div>
+
+                    <h3 className="text-sm font-black text-purple-400 uppercase tracking-wider border-b border-white/5 pb-1">
+                      Rodadas Grátis de Bônus
+                    </h3>
+                    <p className="text-xs text-white/70 leading-relaxed">
+                      Durante as rodadas grátis, cada rodada vitoriosa incrementa o <strong>multiplicador global de bônus em +1x</strong>. Esse multiplicador é aplicado sobre todas as vitórias subsequentes, garantindo um potencial colossal de ganhos acumulados!
+                    </p>
+                  </div>
+                </motion.div>
+              </div>
+            )}
+          </AnimatePresence>
+
+          {/* QUICK BET SELECTION MODAL */}
+          <AnimatePresence>
+            {showBetSelectionModal && (
+              <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+                <motion.div 
+                  initial={{ scale: 0.9, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.9, opacity: 0 }}
+                  className="bg-neutral-900 border border-white/10 rounded-3xl max-w-sm w-full p-6 text-white relative"
+                >
+                  <button 
+                    onClick={() => {
+                      playSfx('click');
+                      setShowBetSelectionModal(false);
+                    }}
+                    className="absolute top-4 right-4 text-white/50 hover:text-white"
+                  >
+                    <X size={20} />
+                  </button>
+
+                  <h2 className="text-xl font-black text-amber-400 mb-4 uppercase tracking-tight text-center">
+                    Selecionar Aposta Base
+                  </h2>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    {[0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0].map((b) => (
+                      <button
+                        key={b}
+                        onClick={() => {
+                          playSfx('click');
+                          setBaseBet(b);
+                          setShowBetSelectionModal(false);
+                        }}
+                        className={`py-3 rounded-2xl font-black font-mono text-sm border transition-all ${
+                          baseBet === b
+                            ? 'bg-gradient-to-r from-yellow-500 to-amber-500 border-yellow-400 text-black shadow-[0_0_15px_rgba(245,158,11,0.3)]'
+                            : 'bg-neutral-950 border-white/5 hover:bg-neutral-800 text-white'
+                        }`}
+                      >
+                        R$ {b.toFixed(2)}
+                      </button>
+                    ))}
+                  </div>
+                </motion.div>
+              </div>
+            )}
+          </AnimatePresence>
+
+          {/* MENU MODAL */}
+          <AnimatePresence>
+            {showMenuModal && (
+              <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+                <motion.div 
+                  initial={{ scale: 0.9, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.9, opacity: 0 }}
+                  className="bg-neutral-900 border border-white/10 rounded-3xl max-w-sm w-full p-6 text-white relative"
+                >
+                  <button 
+                    onClick={() => {
+                      playSfx('click');
+                      setShowMenuModal(false);
+                    }}
+                    className="absolute top-4 right-4 text-white/50 hover:text-white"
+                  >
+                    <X size={20} />
+                  </button>
+
+                  <h2 className="text-xl font-black text-amber-400 mb-6 uppercase tracking-tight text-center">
+                    Opções do Jogo
+                  </h2>
+
+                  <div className="space-y-4">
+                    <div className="bg-black/35 p-4 rounded-2xl border border-white/5 flex justify-between items-center">
+                      <div>
+                        <p className="text-xs font-black uppercase">Taxa de RTP</p>
+                        <p className="text-[10px] text-white/50">Retorno Teórico ao Jogador</p>
+                      </div>
+                      <span className="text-sm font-black font-mono text-green-400">98.0%</span>
+                    </div>
+
+                    <div className="bg-black/35 p-4 rounded-2xl border border-white/5 flex justify-between items-center">
+                      <div>
+                        <p className="text-xs font-black uppercase">Volatilidade</p>
+                        <p className="text-[10px] text-white/50">Frequência e escala de prêmios</p>
+                      </div>
+                      <span className="text-sm font-black font-mono text-red-400">MUITO ALTA</span>
+                    </div>
+
+                    <div className="bg-black/35 p-4 rounded-2xl border border-white/5 flex justify-between items-center">
+                      <div>
+                        <p className="text-xs font-black uppercase">Parceria Oficial</p>
+                        <p className="text-[10px] text-white/50">Desenvolvedor Certificado</p>
+                      </div>
+                      <span className="text-xs font-black font-mono text-yellow-400">PRAGMATIC TATTOO</span>
+                    </div>
+                  </div>
+                </motion.div>
+              </div>
+            )}
+          </AnimatePresence>
+
+          {/* BUY BONUS MODAL */}
+          <AnimatePresence>
+            {showBuyBonusModal && (
+              <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/85 backdrop-blur-sm p-4">
+                <motion.div 
+                  initial={{ scale: 0.9, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.9, opacity: 0 }}
+                  className="bg-neutral-900 border border-amber-500/20 rounded-3xl max-w-sm w-full p-6 text-white relative shadow-[0_0_30px_rgba(245,158,11,0.15)]"
+                >
+                  <button 
+                    onClick={() => {
+                      playSfx('click');
+                      setShowBuyBonusModal(false);
+                    }}
+                    className="absolute top-4 right-4 text-white/50 hover:text-white"
+                  >
+                    <X size={20} />
+                  </button>
+
+                  <h2 className="text-xl font-black text-amber-400 mb-2 uppercase tracking-tight text-center">
+                    Comprar Recurso
+                  </h2>
+                  <p className="text-[10px] text-white/50 text-center mb-4 leading-tight">
+                    Ative imediatamente a rodada bônus com multiplicadores progressivos!
+                  </p>
+
+                  <div className="flex flex-col gap-3">
+                    {/* Normal Free Spins */}
+                    <button
+                      id="btn-buy-normal-modal"
+                      onClick={() => {
+                        buyFreeSpinsFeature(false);
+                        setShowBuyBonusModal(false);
+                      }}
+                      disabled={isSpinning || freeSpinsActive}
+                      className="bg-gradient-to-r from-neutral-950 to-neutral-900 hover:from-neutral-900 hover:to-neutral-800 border border-amber-500/20 disabled:opacity-50 p-4 rounded-2xl text-center cursor-pointer transition-all active:scale-95 text-white"
+                    >
+                      <p className="text-[8px] text-amber-400 font-bold uppercase tracking-widest">PADRÃO (10X)</p>
+                      <p className="text-xs font-black uppercase mt-0.5">RODADAS GRÁTIS</p>
+                      <p className="text-sm font-black text-amber-400 font-mono mt-1">
+                        R$ {(baseBet * 100).toFixed(2)}
+                      </p>
+                    </button>
+
+                    {/* Super Free Spins */}
+                    <button
+                      id="btn-buy-super-modal"
+                      onClick={() => {
+                        buyFreeSpinsFeature(true);
+                        setShowBuyBonusModal(false);
+                      }}
+                      disabled={isSpinning || freeSpinsActive}
+                      className="bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 border border-amber-400/40 disabled:opacity-50 p-4 rounded-2xl text-center cursor-pointer transition-all active:scale-95 text-white shadow-[0_4px_15px_rgba(245,158,11,0.2)]"
+                    >
+                      <p className="text-[8px] text-white font-bold uppercase tracking-widest">SUPER (5X MULTIPLICADOR INICIAL)</p>
+                      <p className="text-xs font-black uppercase mt-0.5">SUPER SPIN BONUS</p>
+                      <p className="text-sm font-black text-white font-mono mt-1">
+                        R$ {(baseBet * 300).toFixed(2)}
+                      </p>
+                    </button>
+                  </div>
+
+                  <p className="text-[8px] text-white/40 text-center leading-tight mt-4">
+                    Os ganhos do bônus são baseados na sua aposta selecionada.
+                  </p>
+                </motion.div>
+              </div>
+            )}
+          </AnimatePresence>
+
+          <ConfirmExitModal
+            isOpen={showExitModal}
+            isSpinning={isSpinning || freeSpinsActive}
+            onConfirm={() => window.location.href = '/app'}
+            onCancel={() => setShowExitModal(false)}
+          />
+
+          <GameAlertModal
+            isOpen={!!alertModal?.isOpen}
+            onClose={() => setAlertModal(null)}
+            message={alertModal?.message || ''}
+            type={alertModal?.type || 'info'}
+          />
+        </>
+      }
+    >
       {/* Absolute Header with Glowing Lights */}
       <div className="absolute top-0 left-0 right-0 h-44 pointer-events-none z-0 overflow-hidden">
         {/* Pink Spotlight (Left) */}
@@ -970,18 +1288,8 @@ export function TattooSlot() {
         <div className="absolute inset-0 bg-radial-vignette opacity-30" />
       </div>
 
-      <AnimatePresence>
-        {!isGameLoaded && (
-          <GameLoader 
-            backgroundImage="/assets/aistudio/tattoo-slot_e8c40853.jpg" 
-            gameName="Tattoo Slot" 
-            onComplete={() => setIsGameLoaded(true)} 
-          />
-        )}
-      </AnimatePresence>
-
       {/* Main Game Interface */}
-      <div className="flex-1 max-w-md sm:max-w-lg mx-auto w-full px-3 py-1.5 flex flex-col justify-between relative z-10 overflow-hidden">
+      <div className="flex-1 w-full px-3 py-1.5 flex flex-col justify-between relative z-10 overflow-hidden">
         
         {/* TOP BAR / NAVIGATION */}
         <div className="flex justify-between items-center w-full mb-1.5">
@@ -1268,18 +1576,8 @@ export function TattooSlot() {
 
         </div>
 
-        {/* Win / Big Win Overlays */}
+        {/* Win Overlays */}
         <AnimatePresence>
-          {showBigWin && (
-            <BigWinCelebration
-              amount={winAmount}
-              onComplete={() => {
-                setShowBigWin(false);
-                setIsShaking(false);
-              }}
-            />
-          )}
-
           {showWinCelebration && (
             <WinCelebrationIndicator amount={winAmount} />
           )}
@@ -1288,296 +1586,11 @@ export function TattooSlot() {
       </div>
 
       {/* GAME FOOTER DEVELOPER METADATA */}
-      <div className="bg-neutral-950 border-t border-white/5 py-1 text-center">
+      <div className="bg-neutral-950/80 border-t border-white/5 py-1 text-center relative z-10">
         <p className="text-[9px] font-mono text-white/30 uppercase tracking-widest">
           TATTOO STUDIO - {currentTime} - #1784479510462090
         </p>
       </div>
-
-      {/* INFORMATION / PAYTABLE MODAL */}
-      <AnimatePresence>
-        {showInfoModal && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-            <motion.div 
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-neutral-900 border border-white/10 rounded-3xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-6 text-white relative"
-            >
-              <button 
-                onClick={() => {
-                  playSfx('click');
-                  setShowInfoModal(false);
-                }}
-                className="absolute top-4 right-4 text-white/50 hover:text-white"
-              >
-                <X size={20} />
-              </button>
-
-              <h2 className="text-2xl font-black text-amber-400 mb-4 uppercase tracking-tight">
-                Instruções & Tabela de Pagamentos
-              </h2>
-
-              <p className="text-xs text-white/70 mb-4 leading-relaxed">
-                <strong>Tattoo Slot</strong> é um jogo de slots dinâmico com 5 colunas e 3 linhas, que utiliza o sistema de <strong>Caminhos de Vitória (Ways to Win)</strong>. Símbolos adjacentes idênticos de esquerda para a direita, começando na primeira coluna, premiam vitória!
-              </p>
-
-              <div className="space-y-4">
-                <h3 className="text-sm font-black text-purple-400 uppercase tracking-wider border-b border-white/5 pb-1">
-                  Símbolos Especiais
-                </h3>
-                
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="flex gap-2 items-center bg-black/30 p-2.5 rounded-2xl border border-white/5">
-                    <div className="w-10 h-10 flex-shrink-0 bg-neutral-950 rounded-xl overflow-hidden">
-                      {renderTattooSymbol('WILD')}
-                    </div>
-                    <div>
-                      <p className="text-xs font-black text-white">WILD</p>
-                      <p className="text-[9px] text-white/60">Substitui todos os símbolos exceto SCATTER.</p>
-                    </div>
-                  </div>
-
-                  <div className="flex gap-2 items-center bg-black/30 p-2.5 rounded-2xl border border-white/5">
-                    <div className="w-10 h-10 flex-shrink-0 bg-neutral-950 rounded-xl overflow-hidden">
-                      {renderTattooSymbol('SCATTER')}
-                    </div>
-                    <div>
-                      <p className="text-xs font-black text-teal-300">SCATTER</p>
-                      <p className="text-[9px] text-white/60">3 ou mais ativam 10 Rodadas Grátis!</p>
-                    </div>
-                  </div>
-                </div>
-
-                <h3 className="text-sm font-black text-amber-400 uppercase tracking-wider border-b border-white/5 pb-1">
-                  Multiplicadores de Símbolo (Multiplicado pela Aposta Base)
-                </h3>
-
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                  <div className="bg-black/35 p-2 rounded-xl text-center">
-                    <span className="text-xs font-black text-red-500 block">TRUE LOVE (HEART)</span>
-                    <span className="text-[10px] text-white/50 block font-mono">5x: 12.0 | 4x: 5.0 | 3x: 2.5</span>
-                  </div>
-                  <div className="bg-black/35 p-2 rounded-xl text-center">
-                    <span className="text-xs font-black text-yellow-500 block">MÁQUINA</span>
-                    <span className="text-[10px] text-white/50 block font-mono">5x: 8.0 | 4x: 4.0 | 3x: 2.0</span>
-                  </div>
-                  <div className="bg-black/35 p-2 rounded-xl text-center">
-                    <span className="text-xs font-black text-rose-500 block">TINTA</span>
-                    <span className="text-[10px] text-white/50 block font-mono">5x: 6.0 | 4x: 3.0 | 3x: 1.5</span>
-                  </div>
-                  <div className="bg-black/35 p-2 rounded-xl text-center">
-                    <span className="text-xs font-black text-gray-400 block">BOTAS</span>
-                    <span className="text-[10px] text-white/50 block font-mono">5x: 5.0 | 4x: 2.5 | 3x: 1.2</span>
-                  </div>
-                  <div className="bg-black/35 p-2 rounded-xl text-center">
-                    <span className="text-xs font-black text-blue-400 block">AGULHA</span>
-                    <span className="text-[10px] text-white/50 block font-mono">5x: 4.0 | 4x: 2.0 | 3x: 1.0</span>
-                  </div>
-                  <div className="bg-black/35 p-2 rounded-xl text-center">
-                    <span className="text-xs font-black text-purple-400 block">REALEZA (A, K, Q...)</span>
-                    <span className="text-[10px] text-white/50 block font-mono">Até 2.5x por vitória</span>
-                  </div>
-                </div>
-
-                <h3 className="text-sm font-black text-purple-400 uppercase tracking-wider border-b border-white/5 pb-1">
-                  Rodadas Grátis de Bônus
-                </h3>
-                <p className="text-xs text-white/70 leading-relaxed">
-                  Durante as rodadas grátis, cada rodada vitoriosa incrementa o <strong>multiplicador global de bônus em +1x</strong>. Esse multiplicador é aplicado sobre todas as vitórias subsequentes, garantindo um potencial colossal de ganhos acumulados!
-                </p>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* QUICK BET SELECTION MODAL */}
-      <AnimatePresence>
-        {showBetSelectionModal && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-            <motion.div 
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-neutral-900 border border-white/10 rounded-3xl max-w-sm w-full p-6 text-white relative"
-            >
-              <button 
-                onClick={() => {
-                  playSfx('click');
-                  setShowBetSelectionModal(false);
-                }}
-                className="absolute top-4 right-4 text-white/50 hover:text-white"
-              >
-                <X size={20} />
-              </button>
-
-              <h2 className="text-xl font-black text-amber-400 mb-4 uppercase tracking-tight text-center">
-                Selecionar Aposta Base
-              </h2>
-
-              <div className="grid grid-cols-2 gap-3">
-                {[0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0].map((b) => (
-                  <button
-                    key={b}
-                    onClick={() => {
-                      playSfx('click');
-                      setBaseBet(b);
-                      setShowBetSelectionModal(false);
-                    }}
-                    className={`py-3 rounded-2xl font-black font-mono text-sm border transition-all ${
-                      baseBet === b
-                        ? 'bg-gradient-to-r from-yellow-500 to-amber-500 border-yellow-400 text-black shadow-[0_0_15px_rgba(245,158,11,0.3)]'
-                        : 'bg-neutral-950 border-white/5 hover:bg-neutral-800 text-white'
-                    }`}
-                  >
-                    R$ {b.toFixed(2)}
-                  </button>
-                ))}
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* MENU MODAL */}
-      <AnimatePresence>
-        {showMenuModal && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-            <motion.div 
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-neutral-900 border border-white/10 rounded-3xl max-w-sm w-full p-6 text-white relative"
-            >
-              <button 
-                onClick={() => {
-                  playSfx('click');
-                  setShowMenuModal(false);
-                }}
-                className="absolute top-4 right-4 text-white/50 hover:text-white"
-              >
-                <X size={20} />
-              </button>
-
-              <h2 className="text-xl font-black text-amber-400 mb-6 uppercase tracking-tight text-center">
-                Opções do Jogo
-              </h2>
-
-              <div className="space-y-4">
-                <div className="bg-black/35 p-4 rounded-2xl border border-white/5 flex justify-between items-center">
-                  <div>
-                    <p className="text-xs font-black uppercase">Taxa de RTP</p>
-                    <p className="text-[10px] text-white/50">Retorno Teórico ao Jogador</p>
-                  </div>
-                  <span className="text-sm font-black font-mono text-green-400">98.0%</span>
-                </div>
-
-                <div className="bg-black/35 p-4 rounded-2xl border border-white/5 flex justify-between items-center">
-                  <div>
-                    <p className="text-xs font-black uppercase">Volatilidade</p>
-                    <p className="text-[10px] text-white/50">Frequência e escala de prêmios</p>
-                  </div>
-                  <span className="text-sm font-black font-mono text-red-400">MUITO ALTA</span>
-                </div>
-
-                <div className="bg-black/35 p-4 rounded-2xl border border-white/5 flex justify-between items-center">
-                  <div>
-                    <p className="text-xs font-black uppercase">Parceria Oficial</p>
-                    <p className="text-[10px] text-white/50">Desenvolvedor Certificado</p>
-                  </div>
-                  <span className="text-xs font-black font-mono text-yellow-400">PRAGMATIC TATTOO</span>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* BUY BONUS MODAL */}
-      <AnimatePresence>
-        {showBuyBonusModal && (
-          <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/85 backdrop-blur-sm p-4">
-            <motion.div 
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-neutral-900 border border-amber-500/20 rounded-3xl max-w-sm w-full p-6 text-white relative shadow-[0_0_30px_rgba(245,158,11,0.15)]"
-            >
-              <button 
-                onClick={() => {
-                  playSfx('click');
-                  setShowBuyBonusModal(false);
-                }}
-                className="absolute top-4 right-4 text-white/50 hover:text-white"
-              >
-                <X size={20} />
-              </button>
-
-              <h2 className="text-xl font-black text-amber-400 mb-2 uppercase tracking-tight text-center">
-                Comprar Recurso
-              </h2>
-              <p className="text-[10px] text-white/50 text-center mb-4 leading-tight">
-                Ative imediatamente a rodada bônus com multiplicadores progressivos!
-              </p>
-
-              <div className="flex flex-col gap-3">
-                {/* Normal Free Spins */}
-                <button
-                  id="btn-buy-normal-modal"
-                  onClick={() => {
-                    buyFreeSpinsFeature(false);
-                    setShowBuyBonusModal(false);
-                  }}
-                  disabled={isSpinning || freeSpinsActive}
-                  className="bg-gradient-to-r from-neutral-950 to-neutral-900 hover:from-neutral-900 hover:to-neutral-800 border border-amber-500/20 disabled:opacity-50 p-4 rounded-2xl text-center cursor-pointer transition-all active:scale-95 text-white"
-                >
-                  <p className="text-[8px] text-amber-400 font-bold uppercase tracking-widest">PADRÃO (10X)</p>
-                  <p className="text-xs font-black uppercase mt-0.5">RODADAS GRÁTIS</p>
-                  <p className="text-sm font-black text-amber-400 font-mono mt-1">
-                    R$ {(baseBet * 100).toFixed(2)}
-                  </p>
-                </button>
-
-                {/* Super Free Spins */}
-                <button
-                  id="btn-buy-super-modal"
-                  onClick={() => {
-                    buyFreeSpinsFeature(true);
-                    setShowBuyBonusModal(false);
-                  }}
-                  disabled={isSpinning || freeSpinsActive}
-                  className="bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 border border-amber-400/40 disabled:opacity-50 p-4 rounded-2xl text-center cursor-pointer transition-all active:scale-95 text-white shadow-[0_4px_15px_rgba(245,158,11,0.2)]"
-                >
-                  <p className="text-[8px] text-white font-bold uppercase tracking-widest">SUPER (5X MULTIPLICADOR INICIAL)</p>
-                  <p className="text-xs font-black uppercase mt-0.5">SUPER SPIN BONUS</p>
-                  <p className="text-sm font-black text-white font-mono mt-1">
-                    R$ {(baseBet * 300).toFixed(2)}
-                  </p>
-                </button>
-              </div>
-
-              <p className="text-[8px] text-white/40 text-center leading-tight mt-4">
-                Os ganhos do bônus são baseados na sua aposta selecionada.
-              </p>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      <ConfirmExitModal
-        isOpen={showExitModal}
-        isSpinning={isSpinning || freeSpinsActive}
-        onConfirm={() => window.location.href = '/app'}
-        onCancel={() => setShowExitModal(false)}
-      />
-
-      <GameAlertModal
-        isOpen={!!alertModal?.isOpen}
-        onClose={() => setAlertModal(null)}
-        message={alertModal?.message || ''}
-        type={alertModal?.type || 'info'}
-      />
-    </div>
+    </GameBackgroundStage>
   );
 }

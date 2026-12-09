@@ -22,6 +22,37 @@ import { getAssetCacheStats, clearAssetCache } from '../lib/assetCache';
 
 type AdminTab = 'dashboard' | 'users' | 'games' | 'create-game' | 'withdrawals' | 'deposits' | 'settings' | 'notifications' | 'promotions' | 'banners' | 'gateway' | 'probability' | 'database';
 
+async function compressImageToDataUrl(file: File, maxDimension = 1200, quality = 0.78): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Falha ao ler arquivo'));
+    reader.onload = () => {
+      const result = reader.result as string;
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxDimension / Math.max(img.width, img.height));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(result);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const mimeType = file.type === 'image/png' ? 'image/webp' : 'image/jpeg';
+        const compressed = canvas.toDataURL(mimeType, quality);
+        resolve(compressed.length < result.length ? compressed : result);
+      };
+      img.onerror = () => resolve(result);
+      img.src = result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 export function Admin() {
   const { user } = useAuth();
   const { theme, toggleTheme } = useTheme();
@@ -966,24 +997,19 @@ export function Admin() {
                       <input
                         type="file"
                         accept="image/*"
-                        onChange={(e) => {
+                        onChange={async (e) => {
                           const file = e.target.files?.[0];
                           if (file) {
-                            const reader = new FileReader();
-                            reader.onloadend = async () => {
-                              const base64Str = reader.result as string;
+                            try {
+                              const base64Str = await compressImageToDataUrl(file, 800, 0.8);
                               const updatedGame = { ...game, thumbnail: base64Str };
                               const newGames = games.map(g => g.id === game.id ? updatedGame : g);
                               setGames(newGames);
-                              
-                              try {
-                                await db.updateGame(updatedGame);
-                                toast.success(`Thumbnail de ${game.name} salva no banco em tempo real!`);
-                              } catch (error) {
-                                toast.error(`Erro ao salvar thumbnail de ${game.name} no banco`);
-                              }
-                            };
-                            reader.readAsDataURL(file);
+                              await db.updateGame(updatedGame);
+                              toast.success(`Thumbnail de ${game.name} salva no banco em tempo real!`);
+                            } catch (error) {
+                              toast.error(`Erro ao salvar thumbnail de ${game.name} no banco`);
+                            }
                           }
                         }}
                         className="hidden"
@@ -991,6 +1017,164 @@ export function Admin() {
                       />
                       <label
                         htmlFor={`thumbnail-upload-${game.id}`}
+                        className={`px-1.5 py-1 rounded-lg text-[8px] font-bold cursor-pointer transition-all border ${
+                          theme === 'dark'
+                            ? 'bg-white/5 border-white/10 text-white hover:bg-white/10'
+                            : 'bg-gray-100 border-gray-200 text-gray-900 hover:bg-gray-200'
+                        }`}
+                      >
+                        Up
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <label className={`block text-[7px] font-bold uppercase tracking-widest ${theme === 'dark' ? 'text-white/30' : 'text-gray-400'}`}>Fundo do Salão (Página)</label>
+                      {game.bgPage && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const updatedGame = { ...game, bgPage: '' };
+                            setGames(games.map(g => g.id === game.id ? updatedGame : g));
+                            try {
+                              await db.updateGame(updatedGame);
+                              toast.success(`Fundo do salão de ${game.name} removido!`);
+                            } catch {
+                              toast.error(`Erro ao atualizar fundo do salão de ${game.name}`);
+                            }
+                          }}
+                          className="text-[7px] font-bold text-red-400 hover:text-red-300"
+                        >
+                          Limpar
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex gap-1">
+                      <input
+                        type="text"
+                        value={game.bgPage || ''}
+                        onChange={(e) => {
+                          const newGames = games.map(g => g.id === game.id ? { ...g, bgPage: e.target.value } : g);
+                          setGames(newGames);
+                        }}
+                        onBlur={async (e) => {
+                          const updatedGame = { ...game, bgPage: e.target.value };
+                          try {
+                            await db.updateGame(updatedGame);
+                            toast.success(`Fundo do salão de ${game.name} salvo!`);
+                          } catch {
+                            toast.error(`Erro ao salvar fundo do salão de ${game.name}`);
+                          }
+                        }}
+                        className={`flex-1 rounded-lg px-1.5 py-1 text-[9px] font-bold transition-all outline-none border ${
+                          theme === 'dark' 
+                            ? 'bg-black/40 border-white/5 text-white focus:border-emerald-500/50' 
+                            : 'bg-white border-gray-200 text-gray-900 focus:border-emerald-500/50'
+                        }`}
+                        placeholder="URL fundo do salão..."
+                      />
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            try {
+                              const base64Str = await compressImageToDataUrl(file, 1280, 0.75);
+                              const updatedGame = { ...game, bgPage: base64Str };
+                              setGames(games.map(g => g.id === game.id ? updatedGame : g));
+                              await db.updateGame(updatedGame);
+                              toast.success(`Fundo do salão de ${game.name} salvo!`);
+                            } catch {
+                              toast.error(`Erro ao salvar fundo do salão de ${game.name}`);
+                            }
+                          }
+                        }}
+                        className="hidden"
+                        id={`bgpage-upload-${game.id}`}
+                      />
+                      <label
+                        htmlFor={`bgpage-upload-${game.id}`}
+                        className={`px-1.5 py-1 rounded-lg text-[8px] font-bold cursor-pointer transition-all border ${
+                          theme === 'dark'
+                            ? 'bg-white/5 border-white/10 text-white hover:bg-white/10'
+                            : 'bg-gray-100 border-gray-200 text-gray-900 hover:bg-gray-200'
+                        }`}
+                      >
+                        Up
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <label className={`block text-[7px] font-bold uppercase tracking-widest ${theme === 'dark' ? 'text-white/30' : 'text-gray-400'}`}>Fundo da Máquina</label>
+                      {game.bgContainer && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const updatedGame = { ...game, bgContainer: '' };
+                            setGames(games.map(g => g.id === game.id ? updatedGame : g));
+                            try {
+                              await db.updateGame(updatedGame);
+                              toast.success(`Fundo da máquina de ${game.name} removido!`);
+                            } catch {
+                              toast.error(`Erro ao atualizar fundo da máquina de ${game.name}`);
+                            }
+                          }}
+                          className="text-[7px] font-bold text-red-400 hover:text-red-300"
+                        >
+                          Limpar
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex gap-1">
+                      <input
+                        type="text"
+                        value={game.bgContainer || ''}
+                        onChange={(e) => {
+                          const newGames = games.map(g => g.id === game.id ? { ...g, bgContainer: e.target.value } : g);
+                          setGames(newGames);
+                        }}
+                        onBlur={async (e) => {
+                          const updatedGame = { ...game, bgContainer: e.target.value };
+                          try {
+                            await db.updateGame(updatedGame);
+                            toast.success(`Fundo da máquina de ${game.name} salvo!`);
+                          } catch {
+                            toast.error(`Erro ao salvar fundo da máquina de ${game.name}`);
+                          }
+                        }}
+                        className={`flex-1 rounded-lg px-1.5 py-1 text-[9px] font-bold transition-all outline-none border ${
+                          theme === 'dark' 
+                            ? 'bg-black/40 border-white/5 text-white focus:border-emerald-500/50' 
+                            : 'bg-white border-gray-200 text-gray-900 focus:border-emerald-500/50'
+                        }`}
+                        placeholder="URL fundo da máquina..."
+                      />
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            try {
+                              const base64Str = await compressImageToDataUrl(file, 960, 0.78);
+                              const updatedGame = { ...game, bgContainer: base64Str };
+                              setGames(games.map(g => g.id === game.id ? updatedGame : g));
+                              await db.updateGame(updatedGame);
+                              toast.success(`Fundo da máquina de ${game.name} salvo!`);
+                            } catch {
+                              toast.error(`Erro ao salvar fundo da máquina de ${game.name}`);
+                            }
+                          }
+                        }}
+                        className="hidden"
+                        id={`bgcontainer-upload-${game.id}`}
+                      />
+                      <label
+                        htmlFor={`bgcontainer-upload-${game.id}`}
                         className={`px-1.5 py-1 rounded-lg text-[8px] font-bold cursor-pointer transition-all border ${
                           theme === 'dark'
                             ? 'bg-white/5 border-white/10 text-white hover:bg-white/10'
@@ -1238,14 +1422,11 @@ export function Admin() {
                   <input
                     type="file"
                     accept="image/*"
-                    onChange={(e) => {
+                    onChange={async (e) => {
                       const file = e.target.files?.[0];
                       if (file) {
-                        const reader = new FileReader();
-                        reader.onloadend = () => {
-                          setNewGame({ ...newGame, thumbnail: reader.result as string });
-                        };
-                        reader.readAsDataURL(file);
+                        const compressed = await compressImageToDataUrl(file, 800, 0.8);
+                        setNewGame({ ...newGame, thumbnail: compressed });
                       }
                     }}
                     className="hidden"
@@ -1253,6 +1434,86 @@ export function Admin() {
                   />
                   <label
                     htmlFor="thumbnail-upload"
+                    className={`px-2 py-1.5 rounded-lg text-[7px] font-black uppercase tracking-widest cursor-pointer transition-all border ${
+                      theme === 'dark'
+                        ? 'bg-white/5 border-white/10 text-white hover:bg-white/10'
+                        : 'bg-gray-100 border-gray-200 text-gray-900 hover:bg-gray-200'
+                    }`}
+                  >
+                    Upload
+                  </label>
+                </div>
+              </div>
+
+              <div className="space-y-0.5">
+                <label className={`block text-[7px] font-black uppercase tracking-widest ${theme === 'dark' ? 'text-white/30' : 'text-gray-400'}`}>Fundo do Salão (Página Externa)</label>
+                <div className="flex gap-1">
+                  <input
+                    type="text"
+                    value={newGame.bgPage || ''}
+                    onChange={(e) => setNewGame({ ...newGame, bgPage: e.target.value })}
+                    className={`flex-1 rounded-lg px-1.5 py-1 text-[9px] font-black transition-all outline-none border ${
+                      theme === 'dark' 
+                        ? 'bg-black/40 border-white/5 text-white focus:border-emerald-500/50' 
+                        : 'bg-white border-gray-200 text-gray-900 focus:border-emerald-500/50'
+                    }`}
+                    placeholder="URL da imagem de fundo do salão..."
+                  />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        const compressed = await compressImageToDataUrl(file, 1280, 0.75);
+                        setNewGame({ ...newGame, bgPage: compressed });
+                      }
+                    }}
+                    className="hidden"
+                    id="newgame-bgpage-upload"
+                  />
+                  <label
+                    htmlFor="newgame-bgpage-upload"
+                    className={`px-2 py-1.5 rounded-lg text-[7px] font-black uppercase tracking-widest cursor-pointer transition-all border ${
+                      theme === 'dark'
+                        ? 'bg-white/5 border-white/10 text-white hover:bg-white/10'
+                        : 'bg-gray-100 border-gray-200 text-gray-900 hover:bg-gray-200'
+                    }`}
+                  >
+                    Upload
+                  </label>
+                </div>
+              </div>
+
+              <div className="space-y-0.5">
+                <label className={`block text-[7px] font-black uppercase tracking-widest ${theme === 'dark' ? 'text-white/30' : 'text-gray-400'}`}>Fundo da Máquina (Container)</label>
+                <div className="flex gap-1">
+                  <input
+                    type="text"
+                    value={newGame.bgContainer || ''}
+                    onChange={(e) => setNewGame({ ...newGame, bgContainer: e.target.value })}
+                    className={`flex-1 rounded-lg px-1.5 py-1 text-[9px] font-black transition-all outline-none border ${
+                      theme === 'dark' 
+                        ? 'bg-black/40 border-white/5 text-white focus:border-emerald-500/50' 
+                        : 'bg-white border-gray-200 text-gray-900 focus:border-emerald-500/50'
+                    }`}
+                    placeholder="URL da imagem de fundo da máquina..."
+                  />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        const compressed = await compressImageToDataUrl(file, 960, 0.78);
+                        setNewGame({ ...newGame, bgContainer: compressed });
+                      }
+                    }}
+                    className="hidden"
+                    id="newgame-bgcontainer-upload"
+                  />
+                  <label
+                    htmlFor="newgame-bgcontainer-upload"
                     className={`px-2 py-1.5 rounded-lg text-[7px] font-black uppercase tracking-widest cursor-pointer transition-all border ${
                       theme === 'dark'
                         ? 'bg-white/5 border-white/10 text-white hover:bg-white/10'

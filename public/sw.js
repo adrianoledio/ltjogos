@@ -1,9 +1,5 @@
-const CACHE_NAME = 'lt-jogos-pwa-v1';
-const ASSETS_TO_CACHE = [
-  '/app',
-  '/manifest.json',
-  'https://6f0bddebf3d74903472fb5d20d714f16.cdn.bubble.io/f1785069779170x699772280492060800/icone2.png'
-];
+const CACHE_NAME = 'lt-jogos-pwa-v2';
+const ASSETS_TO_CACHE = ['/manifest.json'];
 
 // Install Event
 self.addEventListener('install', (event) => {
@@ -28,23 +24,38 @@ self.addEventListener('activate', (event) => {
           }
         })
       );
-    })
+    }).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
-// Fetch Event - Network first with fallback
+// Fetch Event - Never intercept cross-origin (Firestore/Firebase), API, or dev module requests
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+
+  const url = new URL(event.request.url);
+  if (
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/webhook') ||
+    url.pathname.startsWith('/src/') ||
+    url.pathname.startsWith('/node_modules/') ||
+    url.pathname.startsWith('/@')
+  ) {
+    return;
+  }
+
+  const isStaticAsset =
+    url.pathname.startsWith('/assets/') ||
+    url.pathname === '/manifest.json';
+
+  if (!isStaticAsset && event.request.mode !== 'navigate') {
+    return;
+  }
 
   event.respondWith(
     fetch(event.request)
       .then((networkResponse) => {
-        if (
-          networkResponse &&
-          networkResponse.status === 200 &&
-          event.request.url.startsWith('http')
-        ) {
+        if (networkResponse && networkResponse.status === 200 && isStaticAsset) {
           const responseToCache = networkResponse.clone();
           caches.open(CACHE_NAME).then((cache) => {
             cache.put(event.request, responseToCache);

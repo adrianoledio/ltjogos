@@ -9,6 +9,7 @@ import { SlotService } from '../../services/slotService';
 import { ArrowLeft, Info, Wallet, Coins, Zap, Minus, Plus, Play, RefreshCw, X } from 'lucide-react';
 import { GameLoader } from '../../components/GameLoader';
 import { ConfirmExitModal } from '../../components/ConfirmExitModal';
+import { GameBackgroundStage } from '../../components/GameBackgroundStage';
 import { triggerWinConfetti, triggerBigWinConfetti } from '../../lib/confetti';
 
 // Definition of types for the banknotes
@@ -332,7 +333,205 @@ export function TattooCash() {
   };
 
   return (
-    <div className="fixed inset-0 text-white font-sans flex flex-col z-50 overflow-hidden bg-gradient-to-b from-[#09151e] via-[#02070d] to-[#040e15]">
+    <GameBackgroundStage
+      salonBg={gameConfig?.bgPage}
+      fallbackSalonBg="/assets/aistudio/tattoo-cash_4283aedb.jpg"
+      machineBg={gameConfig?.bgContainer}
+      machineBaseClass="bg-gradient-to-b from-[#09151e]/95 via-[#02070d]/95 to-[#040e15]/95"
+      maxWidthClass="max-w-[440px]"
+      className="font-sans"
+      overlays={
+        <>
+          {/* MODAL: Buy Feature Confirm */}
+          <AnimatePresence>
+            {showBuyFeatureModal && (
+              <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-[60] p-4" id="buy-feature-modal">
+                <motion.div 
+                  initial={{ scale: 0.9, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.9, opacity: 0 }}
+                  className="bg-[#0b1b28] border-2 border-cyan-500/40 rounded-3xl p-6 w-full max-w-[340px] shadow-2xl flex flex-col"
+                >
+                  <div className="flex items-center justify-between border-b border-cyan-500/10 pb-3 mb-4">
+                    <span className="font-bold text-cyan-400 uppercase tracking-wider text-sm">
+                      Comprar Rodadas
+                    </span>
+                    <button onClick={() => setShowBuyFeatureModal(false)} className="text-white/40 hover:text-white" id="close-buy-modal">
+                      <X size={20} />
+                    </button>
+                  </div>
+
+                  <div className="text-center py-2 flex flex-col gap-2">
+                    <span className="text-xs text-white/70">
+                      Deseja ativar 5 Rodadas Grátis no valor de:
+                    </span>
+                    <span className="text-2xl font-black text-cyan-400">
+                      {formatBRL(bet * 50)}
+                    </span>
+                    <span className="text-[10px] text-white/40 uppercase tracking-widest">
+                      (50x o valor da aposta atual)
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 mt-6">
+                    <button 
+                      onClick={() => setShowBuyFeatureModal(false)}
+                      className="py-3 bg-white/5 hover:bg-white/10 rounded-xl text-xs font-bold uppercase transition-all"
+                      id="cancel-buy-button"
+                    >
+                      Cancelar
+                    </button>
+                    <button 
+                      onClick={buyFeature}
+                      disabled={user && user.balance < (bet * 50)}
+                      className="py-3 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 disabled:opacity-25 rounded-xl text-xs font-black uppercase text-white transition-all shadow-lg"
+                      id="confirm-buy-button"
+                    >
+                      Confirmar
+                    </button>
+                  </div>
+                </motion.div>
+              </div>
+            )}
+          </AnimatePresence>
+
+          {/* MODAL: Game Info Rules */}
+          <AnimatePresence>
+            {showInfoModal && (
+              <div className="fixed inset-0 bg-black/95 flex items-center justify-center z-[60] p-4" id="info-modal">
+                <motion.div 
+                  initial={{ opacity: 0, y: 50 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 50 }}
+                  className="bg-[#0b1b28] border border-cyan-500/20 rounded-3xl p-6 w-full max-w-[360px] max-h-[85vh] overflow-y-auto shadow-2xl flex flex-col"
+                >
+                  <div className="flex items-center justify-between border-b border-cyan-500/10 pb-3 mb-4">
+                    <span className="font-bold text-cyan-400 uppercase tracking-widest text-xs">
+                      COMO JOGAR TATTOO CASH
+                    </span>
+                    <button onClick={() => setShowInfoModal(false)} className="text-white/40 hover:text-white" id="close-info-modal">
+                      <X size={20} />
+                    </button>
+                  </div>
+
+                  <div className="flex flex-col gap-4 text-xs text-white/80 leading-relaxed">
+                    <div>
+                      <h3 className="text-cyan-400 font-bold mb-1 uppercase tracking-wider">Mecânica do Jogo</h3>
+                      <p>
+                        Tattoo Cash é um slot de 3 rolos temático. Cada rolo possui funções exclusivas:
+                      </p>
+                      <ul className="list-disc list-inside mt-2 space-y-1 pl-1 text-white/70">
+                        <li><strong className="text-white">Rolo Esquerdo:</strong> Contém cédulas com valores monetários.</li>
+                        <li><strong className="text-white">Rolo Central:</strong> Contém símbolos de ativação (Máquinas de Tatuagem / Moedas de Coleta, Free Spins, ou figuras decorativas).</li>
+                        <li><strong className="text-white">Rolo Direito:</strong> Contém cédulas com valores adicionais ou Multiplicadores de ganho.</li>
+                      </ul>
+                    </div>
+
+                    <div>
+                      <h3 className="text-cyan-400 font-bold mb-1 uppercase tracking-wider">Como Ganhar</h3>
+                      <p>
+                        O ganho é ativado quando o rolo central exibe o símbolo de ativação <strong className="text-yellow-400">PAGUE COIN</strong>.
+                        Quando ativado, os valores das cédulas do rolo esquerdo e direito são combinados e pagos imediatamente!
+                      </p>
+                      <p className="mt-2">
+                        Se o rolo direito exibir um multiplicador (ex: x5), o valor da cédula da esquerda é multiplicado por esse valor para calcular o ganho total!
+                      </p>
+                    </div>
+
+                    <div>
+                      <h3 className="text-cyan-400 font-bold mb-1 uppercase tracking-wider">Rodadas Grátis</h3>
+                      <p>
+                        Consiga o símbolo <strong className="text-teal-400">5 FREE SPINS</strong> no rolo central para acionar 5 Rodadas Grátis. Durante as rodadas grátis, todos os prêmios são pagos em dobro e a emoção é máxima!
+                      </p>
+                    </div>
+                  </div>
+
+                  <button 
+                    onClick={() => setShowInfoModal(false)}
+                    className="mt-6 py-3 bg-cyan-500 hover:bg-cyan-400 text-black font-black uppercase text-xs rounded-xl transition-all shadow-lg"
+                    id="understand-info-button"
+                  >
+                    Entendi
+                  </button>
+                </motion.div>
+              </div>
+            )}
+          </AnimatePresence>
+
+          {/* Explosion overlay for standard win */}
+          <AnimatePresence>
+            {showWinModal && (
+              <div className="fixed inset-0 flex items-center justify-center pointer-events-none z-[55]" id="win-celebration">
+                <motion.div 
+                  initial={{ scale: 0.5, opacity: 0 }}
+                  animate={{ scale: [0.5, 1.2, 1], opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.5 }}
+                  className="bg-black/85 border-2 border-cyan-400 px-8 py-5 rounded-3xl flex flex-col items-center shadow-[0_0_50px_rgba(6,182,212,0.6)]"
+                >
+                  <span className="text-[10px] text-cyan-400 uppercase font-bold tracking-[0.2em] animate-bounce">
+                    VITÓRIA!
+                  </span>
+                  <span className="text-3xl font-black text-white mt-1">
+                    +{formatBRL(winAmount)}
+                  </span>
+                </motion.div>
+              </div>
+            )}
+          </AnimatePresence>
+
+          {/* Big Win Celebration Splash screen */}
+          <AnimatePresence>
+            {showBigWin && (
+              <div className="fixed inset-0 bg-black/90 flex flex-col items-center justify-center z-[60] p-6" id="big-win-overlay">
+                <motion.div 
+                  initial={{ scale: 0.3, rotate: -10 }}
+                  animate={{ scale: [0.3, 1.1, 1], rotate: 0 }}
+                  exit={{ scale: 0.3, opacity: 0 }}
+                  className="flex flex-col items-center text-center max-w-[340px]"
+                >
+                  <div className="relative">
+                    <motion.div 
+                      animate={{ rotate: 360 }}
+                      transition={{ repeat: Infinity, duration: 8, ease: "linear" }}
+                      className="absolute -inset-10 bg-gradient-to-r from-cyan-500 via-amber-500 to-cyan-500 rounded-full opacity-30 blur-2xl pointer-events-none"
+                    />
+                    
+                    <h2 className="text-4xl font-black italic tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-yellow-200 via-cyan-400 to-cyan-600 drop-shadow-[0_4px_12px_rgba(6,182,212,0.6)] uppercase">
+                      MEGA GANHO!
+                    </h2>
+                  </div>
+
+                  {/* Character drawing */}
+                  <div className="my-6">
+                    {renderBanknoteArt('adriano')}
+                  </div>
+
+                  <span className="text-4xl font-black text-white tracking-tight drop-shadow-md">
+                    {formatBRL(winAmount)}
+                  </span>
+
+                  <button 
+                    onClick={() => setShowBigWin(false)}
+                    className="mt-8 px-8 py-3 bg-gradient-to-r from-cyan-400 to-cyan-600 hover:from-cyan-300 hover:to-cyan-500 text-black font-black uppercase text-xs tracking-wider rounded-xl transition-all shadow-lg shadow-cyan-500/20"
+                    id="collect-big-win-button"
+                  >
+                    Coletar Prêmio
+                  </button>
+                </motion.div>
+              </div>
+            )}
+          </AnimatePresence>
+
+          <ConfirmExitModal
+            isOpen={showExitModal}
+            isSpinning={isSpinning || freeSpins > 0}
+            onConfirm={() => window.location.href = '/app'}
+            onCancel={() => setShowExitModal(false)}
+          />
+        </>
+      }
+    >
       
       {/* Top Header Bar */}
       <div className="flex-none flex items-center justify-between px-4 py-2.5 bg-black/60 backdrop-blur-md border-b border-[#0f2e46]">
@@ -636,194 +835,6 @@ export function TattooCash() {
         </div>
       </div>
 
-      {/* MODAL: Buy Feature Confirm */}
-      <AnimatePresence>
-        {showBuyFeatureModal && (
-          <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4" id="buy-feature-modal">
-            <motion.div 
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-[#0b1b28] border-2 border-cyan-500/40 rounded-3xl p-6 w-full max-w-[340px] shadow-2xl flex flex-col"
-            >
-              <div className="flex items-center justify-between border-b border-cyan-500/10 pb-3 mb-4">
-                <span className="font-bold text-cyan-400 uppercase tracking-wider text-sm">
-                  Comprar Rodadas
-                </span>
-                <button onClick={() => setShowBuyFeatureModal(false)} className="text-white/40 hover:text-white" id="close-buy-modal">
-                  <X size={20} />
-                </button>
-              </div>
-
-              <div className="text-center py-2 flex flex-col gap-2">
-                <span className="text-xs text-white/70">
-                  Deseja ativar 5 Rodadas Grátis no valor de:
-                </span>
-                <span className="text-2xl font-black text-cyan-400">
-                  {formatBRL(bet * 50)}
-                </span>
-                <span className="text-[10px] text-white/40 uppercase tracking-widest">
-                  (50x o valor da aposta atual)
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 mt-6">
-                <button 
-                  onClick={() => setShowBuyFeatureModal(false)}
-                  className="py-3 bg-white/5 hover:bg-white/10 rounded-xl text-xs font-bold uppercase transition-all"
-                  id="cancel-buy-button"
-                >
-                  Cancelar
-                </button>
-                <button 
-                  onClick={buyFeature}
-                  disabled={user && user.balance < (bet * 50)}
-                  className="py-3 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 disabled:opacity-25 rounded-xl text-xs font-black uppercase text-white transition-all shadow-lg"
-                  id="confirm-buy-button"
-                >
-                  Confirmar
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* MODAL: Game Info Rules */}
-      <AnimatePresence>
-        {showInfoModal && (
-          <div className="fixed inset-0 bg-black/95 flex items-center justify-center z-50 p-4" id="info-modal">
-            <motion.div 
-              initial={{ opacity: 0, y: 50 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 50 }}
-              className="bg-[#0b1b28] border border-cyan-500/20 rounded-3xl p-6 w-full max-w-[360px] max-h-[85vh] overflow-y-auto shadow-2xl flex flex-col"
-            >
-              <div className="flex items-center justify-between border-b border-cyan-500/10 pb-3 mb-4">
-                <span className="font-bold text-cyan-400 uppercase tracking-widest text-xs">
-                  COMO JOGAR TATTOO CASH
-                </span>
-                <button onClick={() => setShowInfoModal(false)} className="text-white/40 hover:text-white" id="close-info-modal">
-                  <X size={20} />
-                </button>
-              </div>
-
-              <div className="flex flex-col gap-4 text-xs text-white/80 leading-relaxed">
-                <div>
-                  <h3 className="text-cyan-400 font-bold mb-1 uppercase tracking-wider">Mecânica do Jogo</h3>
-                  <p>
-                    Tattoo Cash é um slot de 3 rolos temático. Cada rolo possui funções exclusivas:
-                  </p>
-                  <ul className="list-disc list-inside mt-2 space-y-1 pl-1 text-white/70">
-                    <li><strong className="text-white">Rolo Esquerdo:</strong> Contém cédulas com valores monetários.</li>
-                    <li><strong className="text-white">Rolo Central:</strong> Contém símbolos de ativação (Máquinas de Tatuagem / Moedas de Coleta, Free Spins, ou figuras decorativas).</li>
-                    <li><strong className="text-white">Rolo Direito:</strong> Contém cédulas com valores adicionais ou Multiplicadores de ganho.</li>
-                  </ul>
-                </div>
-
-                <div>
-                  <h3 className="text-cyan-400 font-bold mb-1 uppercase tracking-wider">Como Ganhar</h3>
-                  <p>
-                    O ganho é ativado quando o rolo central exibe o símbolo de ativação <strong className="text-yellow-400">PAGUE COIN</strong>.
-                    Quando ativado, os valores das cédulas do rolo esquerdo e direito são combinados e pagos imediatamente!
-                  </p>
-                  <p className="mt-2">
-                    Se o rolo direito exibir um multiplicador (ex: x5), o valor da cédula da esquerda é multiplicado por esse valor para calcular o ganho total!
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="text-cyan-400 font-bold mb-1 uppercase tracking-wider">Rodadas Grátis</h3>
-                  <p>
-                    Consiga o símbolo <strong className="text-teal-400">5 FREE SPINS</strong> no rolo central para acionar 5 Rodadas Grátis. Durante as rodadas grátis, todos os prêmios são pagos em dobro e a emoção é máxima!
-                  </p>
-                </div>
-              </div>
-
-              <button 
-                onClick={() => setShowInfoModal(false)}
-                className="mt-6 py-3 bg-cyan-500 hover:bg-cyan-400 text-black font-black uppercase text-xs rounded-xl transition-all shadow-lg"
-                id="understand-info-button"
-              >
-                Entendi
-              </button>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* Explosion overlay for standard win */}
-      <AnimatePresence>
-        {showWinModal && (
-          <div className="fixed inset-0 flex items-center justify-center pointer-events-none z-40" id="win-celebration">
-            <motion.div 
-              initial={{ scale: 0.5, opacity: 0 }}
-              animate={{ scale: [0.5, 1.2, 1], opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.5 }}
-              className="bg-black/85 border-2 border-cyan-400 px-8 py-5 rounded-3xl flex flex-col items-center shadow-[0_0_50px_rgba(6,182,212,0.6)]"
-            >
-              <span className="text-[10px] text-cyan-400 uppercase font-bold tracking-[0.2em] animate-bounce">
-                VITÓRIA!
-              </span>
-              <span className="text-3xl font-black text-white mt-1">
-                +{formatBRL(winAmount)}
-              </span>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* Big Win Celebration Splash screen */}
-      <AnimatePresence>
-        {showBigWin && (
-          <div className="fixed inset-0 bg-black/90 flex flex-col items-center justify-center z-50 p-6" id="big-win-overlay">
-            <motion.div 
-              initial={{ scale: 0.3, rotate: -10 }}
-              animate={{ scale: [0.3, 1.1, 1], rotate: 0 }}
-              exit={{ scale: 0.3, opacity: 0 }}
-              className="flex flex-col items-center text-center max-w-[340px]"
-            >
-              <div className="relative">
-                <motion.div 
-                  animate={{ rotate: 360 }}
-                  transition={{ repeat: Infinity, duration: 8, ease: "linear" }}
-                  className="absolute -inset-10 bg-gradient-to-r from-cyan-500 via-amber-500 to-cyan-500 rounded-full opacity-30 blur-2xl pointer-events-none"
-                />
-                
-                <h2 className="text-4xl font-black italic tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-yellow-200 via-cyan-400 to-cyan-600 drop-shadow-[0_4px_12px_rgba(6,182,212,0.6)] uppercase">
-                  MEGA GANHO!
-                </h2>
-              </div>
-
-              {/* Character drawing */}
-              <div className="my-6">
-                {renderBanknoteArt('adriano')}
-              </div>
-
-              <span className="text-4xl font-black text-white tracking-tight drop-shadow-md">
-                {formatBRL(winAmount)}
-              </span>
-
-              <button 
-                onClick={() => setShowBigWin(false)}
-                className="mt-8 px-8 py-3 bg-gradient-to-r from-cyan-400 to-cyan-600 hover:from-cyan-300 hover:to-cyan-500 text-black font-black uppercase text-xs tracking-wider rounded-xl transition-all shadow-lg shadow-cyan-500/20"
-                id="collect-big-win-button"
-              >
-                Coletar Prêmio
-              </button>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      <ConfirmExitModal
-        isOpen={showExitModal}
-        isSpinning={isSpinning || freeSpins > 0}
-        onConfirm={() => window.location.href = '/app'}
-        onCancel={() => setShowExitModal(false)}
-      />
-
-    </div>
+    </GameBackgroundStage>
   );
 }

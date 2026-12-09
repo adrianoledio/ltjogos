@@ -3,13 +3,14 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useAudio } from '../../context/AudioContext';
-import { db } from '../../data/db';
+import { db, GameConfig } from '../../data/db';
 import { PrizeService } from '../../services/prizeService';
 import { SlotService, YakuzaInkSpinResponse } from '../../services/slotService';
 import { ArrowLeft, Info, Coins, Zap, Minus, Plus, RefreshCw, Volume2, VolumeX, Flame } from 'lucide-react';
 import { GameLoader } from '../../components/GameLoader';
 import { ConfirmExitModal } from '../../components/ConfirmExitModal';
 import { GameAlertModal } from '../../components/GameAlertModal';
+import { GameBackgroundStage } from '../../components/GameBackgroundStage';
 import { triggerWinConfetti, triggerBigWinConfetti } from '../../lib/confetti';
 
 // Symbol structures
@@ -251,6 +252,7 @@ export function YakuzaInk() {
 
   // Screen/Game Loader
   const [loading, setLoading] = useState(true);
+  const [gameConfig, setGameConfig] = useState<GameConfig | null>(null);
 
   // Reels active toggles
   const [tigerActive, setTigerActive] = useState(true);
@@ -305,8 +307,11 @@ export function YakuzaInk() {
   useEffect(() => {
     const fetchMusic = async () => {
       const g = await db.getGame('yakuza-ink');
-      if (g && g.bgMusic) {
-        playGameMusic(g.bgMusic);
+      if (g) {
+        setGameConfig(g);
+        if (g.bgMusic) {
+          playGameMusic(g.bgMusic);
+        }
       }
     };
     fetchMusic();
@@ -500,9 +505,114 @@ export function YakuzaInk() {
   };
 
   return (
-    <div className="fixed inset-0 bg-[#08050e] text-white flex flex-col justify-between overflow-hidden select-none h-screen w-screen z-50">
+    <GameBackgroundStage
+      salonBg={gameConfig?.bgPage}
+      fallbackSalonBg="/assets/aistudio/Yakuza-Ink_6982285e.jpg"
+      machineBg={gameConfig?.bgContainer}
+      machineBaseClass="bg-[#08050e]/95"
+      maxWidthClass="max-w-[440px]"
+      overlays={
+        <>
+          {/* Rules / Paytable Modal */}
+          <AnimatePresence>
+            {showInfo && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 bg-black/80 backdrop-blur-md z-[60] flex items-center justify-center p-4"
+              >
+                <motion.div
+                  initial={{ scale: 0.9, y: 20 }}
+                  animate={{ scale: 1, y: 0 }}
+                  exit={{ scale: 0.9, y: 20 }}
+                  className="w-full max-w-sm bg-neutral-900 border border-white/10 rounded-3xl p-6 text-white relative shadow-2xl"
+                >
+                  <h3 className="text-base font-black tracking-widest uppercase text-amber-400 mb-4 text-center">
+                    Tabela de Pagamentos
+                  </h3>
+
+                  <div className="space-y-4 max-h-[350px] overflow-y-auto pr-1">
+                    <div className="p-3 bg-white/5 rounded-2xl border border-white/5">
+                      <h4 className="text-[10px] font-black text-amber-300 uppercase tracking-wider mb-2">
+                        Cilindro do Tigre & Dragão
+                      </h4>
+                      <ul className="text-xs space-y-2 text-white/80 font-medium">
+                        <li className="flex justify-between items-center">
+                          <span>3x Ouro (Cabeça)</span>
+                          <span className="font-bold text-yellow-400">100x Aposta</span>
+                        </li>
+                        <li className="flex justify-between items-center">
+                          <span>3x Prata (Cabeça)</span>
+                          <span className="font-bold text-slate-300">50x Aposta</span>
+                        </li>
+                        <li className="flex justify-between items-center">
+                          <span>3x Bronze (Pata / Garra)</span>
+                          <span className="font-bold text-amber-600">25x Aposta</span>
+                        </li>
+                        <li className="flex justify-between items-center">
+                          <span>3x Katana (Neutral)</span>
+                          <span className="font-bold text-cyan-400">10x Aposta</span>
+                        </li>
+                        <li className="flex justify-between items-center">
+                          <span>Mistura de 3 Tigres/Dragões</span>
+                          <span className="font-bold text-purple-400">5x Aposta</span>
+                        </li>
+                      </ul>
+                    </div>
+
+                    <div className="p-3 bg-amber-500/10 rounded-2xl border border-amber-500/20">
+                      <h4 className="text-[10px] font-black text-amber-300 uppercase tracking-wider mb-1 flex items-center gap-1">
+                        <Flame size={12} fill="currentColor" /> Multiplicador Ambos Ativos (x2)
+                      </h4>
+                      <p className="text-[11px] text-white/70 leading-relaxed font-bold">
+                        Ao ativar ambos cilindros (Tigre + Dragão) na mesma rodada, se AMBOS os cilindros ganharem qualquer prêmio, o prêmio acumulado de ambos será duplicado (x2)!
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      playSfx('click');
+                      setShowInfo(false);
+                    }}
+                    className="w-full mt-6 py-3 bg-white text-black font-black text-xs uppercase tracking-widest rounded-2xl hover:bg-neutral-200 transition-all active:scale-95"
+                  >
+                    Entendi
+                  </button>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <AnimatePresence>
+            {loading && (
+              <GameLoader
+                onComplete={() => setLoading(false)}
+                backgroundImage={gameConfig?.bgPage || "/assets/aistudio/Yakuza-Ink_6982285e.jpg"}
+                gameName="Yakuza Ink"
+              />
+            )}
+          </AnimatePresence>
+
+          <ConfirmExitModal
+            isOpen={showExitModal}
+            isSpinning={isSpinning}
+            onConfirm={() => window.location.href = '/app'}
+            onCancel={() => setShowExitModal(false)}
+          />
+
+          <GameAlertModal
+            isOpen={!!alertModal?.isOpen}
+            onClose={() => setAlertModal(null)}
+            message={alertModal?.message || ''}
+            type={alertModal?.type || 'info'}
+          />
+        </>
+      }
+    >
       {/* Dynamic Background particles / neon mist */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-blue-900/10 via-[#08050e] to-[#040207] pointer-events-none" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-blue-900/10 via-transparent to-transparent pointer-events-none" />
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_bottom,_var(--tw-gradient-stops))] from-pink-900/10 via-transparent to-transparent pointer-events-none" />
 
       {/* Header */}
@@ -880,101 +990,6 @@ export function YakuzaInk() {
         </div>
       </footer>
 
-      {/* Rules / Paytable Modal */}
-      <AnimatePresence>
-        {showInfo && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4"
-          >
-            <motion.div
-              initial={{ scale: 0.9, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, y: 20 }}
-              className="w-full max-w-sm bg-neutral-900 border border-white/10 rounded-3xl p-6 text-white relative shadow-2xl"
-            >
-              <h3 className="text-base font-black tracking-widest uppercase text-amber-400 mb-4 text-center">
-                Tabela de Pagamentos
-              </h3>
-
-              <div className="space-y-4 max-h-[350px] overflow-y-auto pr-1">
-                <div className="p-3 bg-white/5 rounded-2xl border border-white/5">
-                  <h4 className="text-[10px] font-black text-amber-300 uppercase tracking-wider mb-2">
-                    Cilindro do Tigre & Dragão
-                  </h4>
-                  <ul className="text-xs space-y-2 text-white/80 font-medium">
-                    <li className="flex justify-between items-center">
-                      <span>3x Ouro (Cabeça)</span>
-                      <span className="font-bold text-yellow-400">100x Aposta</span>
-                    </li>
-                    <li className="flex justify-between items-center">
-                      <span>3x Prata (Cabeça)</span>
-                      <span className="font-bold text-slate-300">50x Aposta</span>
-                    </li>
-                    <li className="flex justify-between items-center">
-                      <span>3x Bronze (Pata / Garra)</span>
-                      <span className="font-bold text-amber-600">25x Aposta</span>
-                    </li>
-                    <li className="flex justify-between items-center">
-                      <span>3x Katana (Neutral)</span>
-                      <span className="font-bold text-cyan-400">10x Aposta</span>
-                    </li>
-                    <li className="flex justify-between items-center">
-                      <span>Mistura de 3 Tigres/Dragões</span>
-                      <span className="font-bold text-purple-400">5x Aposta</span>
-                    </li>
-                  </ul>
-                </div>
-
-                <div className="p-3 bg-amber-500/10 rounded-2xl border border-amber-500/20">
-                  <h4 className="text-[10px] font-black text-amber-300 uppercase tracking-wider mb-1 flex items-center gap-1">
-                    <Flame size={12} fill="currentColor" /> Multiplicador Ambos Ativos (x2)
-                  </h4>
-                  <p className="text-[11px] text-white/70 leading-relaxed font-bold">
-                    Ao ativar ambos cilindros (Tigre + Dragão) na mesma rodada, se AMBOS os cilindros ganharem qualquer prêmio, o prêmio acumulado de ambos será duplicado (x2)!
-                  </p>
-                </div>
-              </div>
-
-              <button
-                onClick={() => {
-                  playSfx('click');
-                  setShowInfo(false);
-                }}
-                className="w-full mt-6 py-3 bg-white text-black font-black text-xs uppercase tracking-widest rounded-2xl hover:bg-neutral-200 transition-all active:scale-95"
-              >
-                Entendi
-              </button>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {loading && (
-          <GameLoader
-            onComplete={() => setLoading(false)}
-            backgroundImage="/assets/aistudio/Yakuza-Ink_6982285e.jpg"
-            gameName="Yakuza Ink"
-          />
-        )}
-      </AnimatePresence>
-
-      <ConfirmExitModal
-        isOpen={showExitModal}
-        isSpinning={isSpinning}
-        onConfirm={() => window.location.href = '/app'}
-        onCancel={() => setShowExitModal(false)}
-      />
-
-      <GameAlertModal
-        isOpen={!!alertModal?.isOpen}
-        onClose={() => setAlertModal(null)}
-        message={alertModal?.message || ''}
-        type={alertModal?.type || 'info'}
-      />
-    </div>
+    </GameBackgroundStage>
   );
 }

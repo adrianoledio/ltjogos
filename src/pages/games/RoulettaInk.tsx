@@ -3,12 +3,13 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useAudio } from '../../context/AudioContext';
-import { db } from '../../data/db';
+import { db, GameConfig } from '../../data/db';
 import { PrizeService } from '../../services/prizeService';
 import { SlotService } from '../../services/slotService';
 import { Info, Coins, RefreshCw, X, ChevronLeft, Volume2, VolumeX, Flame, Sparkles, TrendingUp, HelpCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmExitModal } from '../../components/ConfirmExitModal';
+import { GameBackgroundStage } from '../../components/GameBackgroundStage';
 import { triggerWinConfetti, triggerBigWinConfetti } from '../../lib/confetti';
 
 interface WheelSlice {
@@ -46,6 +47,7 @@ export function RoulettaInk() {
   const { user, updateBalance, refreshUser } = useAuth();
   const { playSfx, playGameMusic, stopGameMusic, isMuted, toggleMute } = useAudio();
 
+  const [gameConfig, setGameConfig] = useState<GameConfig | null>(null);
   const [bet, setBet] = useState(1);
   const [isSpinning, setIsSpinning] = useState(false);
   const [showExitModal, setShowExitModal] = useState(false);
@@ -188,12 +190,15 @@ export function RoulettaInk() {
     } catch (e) {}
   };
 
-  // Start casino audio on mount
+  // Start casino audio & load game config on mount
   useEffect(() => {
     const fetchMusic = async () => {
       const g = await db.getGame('rouletta-ink');
-      if (g && g.bgMusic) {
-        playGameMusic(g.bgMusic);
+      if (g) {
+        setGameConfig(g);
+        if (g.bgMusic) {
+          playGameMusic(g.bgMusic);
+        }
       }
     };
     fetchMusic();
@@ -380,7 +385,296 @@ export function RoulettaInk() {
   };
 
   return (
-    <div className="fixed inset-0 text-white font-sans flex flex-col z-50 overflow-hidden bg-[#05080f] bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-[#0d182b] via-[#04070c] to-[#010204]">
+    <GameBackgroundStage
+      salonBg={gameConfig?.bgPage}
+      fallbackSalonBg="/assets/aistudio/rouletta-ink_e50f2d75.jpg"
+      machineBg={gameConfig?.bgContainer}
+      machineBaseClass="bg-[#05080f]/95 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-[#0d182b]/95 via-[#04070c]/95 to-[#010204]/95"
+      maxWidthClass="max-w-[440px]"
+      className="font-sans"
+      overlays={
+        <>
+          {/* MODAL: Rules Info */}
+          <AnimatePresence>
+            {showInfoModal && (
+              <div className="fixed inset-0 bg-black/95 flex items-center justify-center z-[60] p-4" id="info-modal">
+                <motion.div 
+                  initial={{ opacity: 0, y: 50 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 50 }}
+                  className="bg-[#0b1626] border border-cyan-500/25 rounded-3xl p-6 w-full max-w-[350px] shadow-2xl flex flex-col relative"
+                >
+                  <div className="flex items-center justify-between border-b border-cyan-500/10 pb-3 mb-4">
+                    <span className="font-black text-cyan-400 uppercase tracking-widest text-[11px]">
+                      COMO JOGAR ROULETTA INK
+                    </span>
+                    <button onClick={() => setShowInfoModal(false)} className="text-white/40 hover:text-white" id="close-info-modal">
+                      <X size={20} />
+                    </button>
+                  </div>
+
+                  <div className="flex flex-col gap-4 text-xs text-white/80 leading-relaxed max-h-[60vh] overflow-y-auto pl-1">
+                    <div>
+                      <h3 className="text-amber-400 font-black mb-1 uppercase tracking-wider text-[10px]">Roda Ultra de 16 Fatias</h3>
+                      <p>
+                        A Rouletta Ink agora possui 16 fatias de alta fidelidade com multiplicadores variados e recompensas de salvamento. Defina seu valor de giro e gire.
+                      </p>
+                    </div>
+
+                    <div>
+                      <h3 className="text-orange-400 font-black mb-1 uppercase tracking-wider text-[10px] flex items-center gap-1">
+                        <Flame size={12} className="inline" /> Modo Febre
+                      </h3>
+                      <p>
+                        Cada giro completa seu Booster de Febre. No 5º giro consecutivo, o **Modo Febre** é ativado, garantindo um multiplicador de **+50% EXTRA** sobre qualquer ganho!
+                      </p>
+                    </div>
+
+                    <div>
+                      <h3 className="text-purple-400 font-black mb-1 uppercase tracking-wider text-[10px]">Multiplicador Dobro ou Nada</h3>
+                      <p>
+                        Ao vencer qualquer prêmio, você tem a opção de desafiar sua sorte no mini-game **Duplicar Tinta**. Escolha a garrafa preta ou vermelha para duplicar instantaneamente seu ganho!
+                      </p>
+                    </div>
+
+                    <div>
+                      <h3 className="text-amber-400 font-black mb-1 uppercase tracking-wider text-[10px]">Tabela de Multiplicadores</h3>
+                      <ul className="list-disc list-inside mt-1 space-y-1 text-white/60">
+                        <li><strong className="text-white">MEGA JACKPOT:</strong> Paga <strong className="text-amber-400">1000x</strong>!</li>
+                        <li><strong className="text-white">EPIC/MEGA WIN:</strong> Paga <strong className="text-purple-400">500x / 250x</strong>!</li>
+                        <li><strong className="text-white">IPHONE 15:</strong> Multiplicador especial de <strong className="text-pink-400">500x</strong>!</li>
+                        <li><strong className="text-white">Cédulas Regulares:</strong> Multiplicam a aposta de 2x a 100x.</li>
+                        <li><strong className="text-white">Quase/Salvo:</strong> Recupera 0.1x ou 0.5x da aposta para continuar jogando!</li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  <button 
+                    onClick={() => setShowInfoModal(false)}
+                    className="mt-6 py-3 bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-900 font-black uppercase text-xs rounded-xl transition-all shadow-lg shadow-yellow-500/10"
+                    id="understand-info-button"
+                  >
+                    Entendi
+                  </button>
+                </motion.div>
+              </div>
+            )}
+          </AnimatePresence>
+
+          {/* OVERLAY: Interactive Double-or-Nothing Tattoo Ink Gamble Mini-Game */}
+          <AnimatePresence>
+            {showGambleModal && (
+              <div className="fixed inset-0 bg-black/95 backdrop-blur-sm flex items-center justify-center z-[60] p-4" id="gamble-modal">
+                <motion.div 
+                  initial={{ scale: 0.9, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.9, opacity: 0 }}
+                  className="bg-[#0b1220] border-2 border-purple-500/30 rounded-3xl p-6 w-full max-w-[360px] shadow-[0_0_35px_rgba(139,92,246,0.2)] flex flex-col items-center relative text-center"
+                >
+                  <div className="absolute top-4 right-4">
+                    <button 
+                      onClick={collectGambleWinnings} 
+                      className="text-white/40 hover:text-white bg-white/5 hover:bg-white/10 p-1.5 rounded-full transition-all"
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 text-[9px] font-black text-purple-400 uppercase tracking-[0.25em] mb-1">
+                    <Sparkles size={12} className="animate-spin" />
+                    Desafio Multiplicador
+                  </div>
+
+                  <h2 className="text-xl font-black text-white uppercase tracking-tight">
+                    DOBRO OU NADA?
+                  </h2>
+                  
+                  <p className="text-[11px] text-white/60 mt-1 max-w-[250px]">
+                    Escolha a garrafa de tinta correta para duplicar o seu prêmio acumulado!
+                  </p>
+
+                  {/* Stake visualization */}
+                  <div className="my-5 py-2.5 px-4 rounded-2xl bg-white/5 border border-white/5 flex flex-col items-center gap-1 w-full max-w-[280px]">
+                    <span className="text-[9px] text-white/40 uppercase font-bold">Prêmio Atual</span>
+                    <span className="text-2xl font-black text-emerald-400 font-mono">
+                      {formatBRL(gambleAmount)}
+                    </span>
+                    
+                    {gambleAmount > 0 && !gambleResult && (
+                      <div className="flex items-center gap-1.5 text-[10px] text-purple-300 font-semibold mt-1">
+                        <span>Ganhos possíveis:</span>
+                        <strong className="text-amber-400 font-bold font-mono">{formatBRL(gambleAmount * 2)}</strong>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Interactive Bottles Selection */}
+                  <div className="grid grid-cols-2 gap-4 w-full max-w-[280px] my-4">
+                    
+                    {/* BLACK INK BOTTLE */}
+                    <button
+                      disabled={isGambling || !!gambleResult}
+                      onClick={() => handleGamble('black')}
+                      className={`relative py-5 rounded-2xl flex flex-col items-center justify-center border-2 transition-all active:scale-95 cursor-pointer ${selectedBottle === 'black' ? 'border-cyan-500 bg-cyan-950/20 shadow-[0_0_15px_rgba(6,182,212,0.25)]' : 'border-slate-800 bg-slate-900/40 hover:border-cyan-500/40'}`}
+                    >
+                      <motion.div
+                        animate={isGambling && selectedBottle === 'black' ? { rotate: [0, -10, 10, -10, 10, 0], scale: [1, 1.1, 1] } : {}}
+                        transition={{ duration: 1.5, repeat: isGambling ? Infinity : 0 }}
+                        className="w-16 h-16 flex items-center justify-center text-4xl mb-2 filter drop-shadow-[0_4px_6px_rgba(0,0,0,0.5)]"
+                      >
+                        🖤
+                      </motion.div>
+                      <span className="text-xs font-black text-white uppercase tracking-wider">Tinta Preta</span>
+                      <span className="text-[8px] font-bold text-cyan-400/80 uppercase mt-0.5">Atitude Dark</span>
+                    </button>
+
+                    {/* RED INK BOTTLE */}
+                    <button
+                      disabled={isGambling || !!gambleResult}
+                      onClick={() => handleGamble('red')}
+                      className={`relative py-5 rounded-2xl flex flex-col items-center justify-center border-2 transition-all active:scale-95 cursor-pointer ${selectedBottle === 'red' ? 'border-red-500 bg-red-950/20 shadow-[0_0_15px_rgba(239,68,68,0.25)]' : 'border-slate-800 bg-slate-900/40 hover:border-red-500/40'}`}
+                    >
+                      <motion.div
+                        animate={isGambling && selectedBottle === 'red' ? { rotate: [0, -10, 10, -10, 10, 0], scale: [1, 1.1, 1] } : {}}
+                        transition={{ duration: 1.5, repeat: isGambling ? Infinity : 0 }}
+                        className="w-16 h-16 flex items-center justify-center text-4xl mb-2 filter drop-shadow-[0_4px_6px_rgba(0,0,0,0.5)]"
+                      >
+                        ❤️
+                      </motion.div>
+                      <span className="text-xs font-black text-white uppercase tracking-wider">Tinta Vermelha</span>
+                      <span className="text-[8px] font-bold text-red-400/80 uppercase mt-0.5">Tattoo Fogo</span>
+                    </button>
+
+                  </div>
+
+                  {/* Feedback and collection triggers */}
+                  <div className="w-full max-w-[280px] mt-4 flex flex-col gap-2">
+                    {isGambling && (
+                      <span className="text-xs text-purple-300 font-bold animate-pulse uppercase tracking-wider">
+                        Misturando tintas na máquina... 🎨
+                      </span>
+                    )}
+
+                    {gambleResult === 'won' && (
+                      <div className="flex flex-col gap-2.5">
+                        <span className="text-xs text-green-400 font-black uppercase tracking-wider animate-bounce">
+                          ✨ ACERTOU EM CHEIO! ✨
+                        </span>
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            onClick={() => {
+                              setGambleResult(null);
+                              setSelectedBottle(null);
+                            }}
+                            className="py-3 px-2 bg-purple-600 hover:bg-purple-700 active:scale-95 transition-all text-[10px] font-black uppercase rounded-xl tracking-wider text-white cursor-pointer"
+                          >
+                            Dobrar de Novo
+                          </button>
+                          <button
+                            onClick={collectGambleWinnings}
+                            className="py-3 px-2 bg-gradient-to-r from-green-500 to-emerald-600 active:scale-95 transition-all text-[10px] font-black uppercase rounded-xl tracking-wider text-slate-950 cursor-pointer"
+                          >
+                            Coletar Ganhos
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {gambleResult === 'lost' && (
+                      <span className="text-xs text-red-500 font-black uppercase tracking-wider">
+                        Garrafa errada! Tente de novo no próximo giro!
+                      </span>
+                    )}
+
+                    {!isGambling && !gambleResult && (
+                      <button
+                        onClick={collectGambleWinnings}
+                        className="w-full py-3 bg-slate-800 hover:bg-slate-700 text-white font-black uppercase text-[11px] rounded-xl tracking-wider transition-all"
+                      >
+                        Não arriscar • Coletar {formatBRL(gambleAmount)}
+                      </button>
+                    )}
+                  </div>
+                </motion.div>
+              </div>
+            )}
+          </AnimatePresence>
+
+          {/* Explosion overlay for standard win */}
+          <AnimatePresence>
+            {showWinModal && (
+              <div className="fixed inset-0 flex items-center justify-center pointer-events-none z-[55]" id="win-celebration">
+                <motion.div 
+                  initial={{ scale: 0.5, opacity: 0 }}
+                  animate={{ scale: [0.5, 1.2, 1], opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.5 }}
+                  className="bg-black/90 border-2 border-yellow-500 px-8 py-5 rounded-3xl flex flex-col items-center shadow-[0_0_50px_rgba(234,179,8,0.5)]"
+                >
+                  <span className="text-[10px] text-amber-400 uppercase font-bold tracking-[0.2em] animate-bounce">
+                    VITÓRIA!
+                  </span>
+                  <span className="text-3xl font-black text-white mt-1">
+                    +{formatBRL(winAmount)}
+                  </span>
+                </motion.div>
+              </div>
+            )}
+          </AnimatePresence>
+
+          {/* Big Win Celebration Splash screen */}
+          <AnimatePresence>
+            {showBigWin && (
+              <div className="fixed inset-0 bg-black/95 flex flex-col items-center justify-center z-[60] p-6" id="big-win-overlay">
+                <motion.div 
+                  initial={{ scale: 0.3, rotate: -10 }}
+                  animate={{ scale: [0.3, 1.1, 1], rotate: 0 }}
+                  exit={{ scale: 0.3, opacity: 0 }}
+                  className="flex flex-col items-center text-center max-w-[340px]"
+                >
+                  <div className="relative">
+                    <motion.div 
+                      animate={{ rotate: 360 }}
+                      transition={{ repeat: Infinity, duration: 8, ease: "linear" }}
+                      className="absolute -inset-10 bg-gradient-to-r from-yellow-500 via-amber-500 to-yellow-500 rounded-full opacity-30 blur-2xl pointer-events-none"
+                    />
+                    
+                    <h2 className="text-4xl font-black italic tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-yellow-200 via-yellow-400 to-amber-600 drop-shadow-[0_4px_12px_rgba(234,179,8,0.6)] uppercase">
+                      GANHO INCRÍVEL!
+                    </h2>
+                  </div>
+
+                  <div className="my-6">
+                    <div className="relative w-24 h-24 rounded-full bg-slate-900 border-4 border-yellow-400 flex items-center justify-center shadow-2xl animate-bounce">
+                      <Coins className="w-12 h-12 text-yellow-400 animate-spin" />
+                    </div>
+                  </div>
+
+                  <span className="text-4xl font-black text-white tracking-tight drop-shadow-md">
+                    {formatBRL(winAmount)}
+                  </span>
+
+                  <button 
+                    onClick={() => setShowBigWin(false)}
+                    className="mt-8 px-8 py-3 bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-900 font-black uppercase text-xs tracking-wider rounded-xl transition-all shadow-lg"
+                    id="collect-big-win-button"
+                  >
+                    Coletar Prêmio
+                  </button>
+                </motion.div>
+              </div>
+            )}
+          </AnimatePresence>
+
+          <ConfirmExitModal
+            isOpen={showExitModal}
+            isSpinning={isSpinning}
+            onConfirm={() => window.location.href = '/app'}
+            onCancel={() => setShowExitModal(false)}
+          />
+        </>
+      }
+    >
       
       {/* Dynamic SVG Gradient definitions for the wheel wedges */}
       <svg className="absolute w-0 h-0 pointer-events-none">
@@ -717,285 +1011,6 @@ export function RoulettaInk() {
         </div>
       </div>
 
-      {/* MODAL: Rules Info */}
-      <AnimatePresence>
-        {showInfoModal && (
-          <div className="fixed inset-0 bg-black/95 flex items-center justify-center z-50 p-4" id="info-modal">
-            <motion.div 
-              initial={{ opacity: 0, y: 50 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 50 }}
-              className="bg-[#0b1626] border border-cyan-500/25 rounded-3xl p-6 w-full max-w-[350px] shadow-2xl flex flex-col relative"
-            >
-              <div className="flex items-center justify-between border-b border-cyan-500/10 pb-3 mb-4">
-                <span className="font-black text-cyan-400 uppercase tracking-widest text-[11px]">
-                  COMO JOGAR ROULETTA INK
-                </span>
-                <button onClick={() => setShowInfoModal(false)} className="text-white/40 hover:text-white" id="close-info-modal">
-                  <X size={20} />
-                </button>
-              </div>
-
-              <div className="flex flex-col gap-4 text-xs text-white/80 leading-relaxed max-h-[60vh] overflow-y-auto pl-1">
-                <div>
-                  <h3 className="text-amber-400 font-black mb-1 uppercase tracking-wider text-[10px]">Roda Ultra de 16 Fatias</h3>
-                  <p>
-                    A Rouletta Ink agora possui 16 fatias de alta fidelidade com multiplicadores variados e recompensas de salvamento. Defina seu valor de giro e gire.
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="text-orange-400 font-black mb-1 uppercase tracking-wider text-[10px] flex items-center gap-1">
-                    <Flame size={12} className="inline" /> Modo Febre
-                  </h3>
-                  <p>
-                    Cada giro completa seu Booster de Febre. No 5º giro consecutivo, o **Modo Febre** é ativado, garantindo um multiplicador de **+50% EXTRA** sobre qualquer ganho!
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="text-purple-400 font-black mb-1 uppercase tracking-wider text-[10px]">Multiplicador Dobro ou Nada</h3>
-                  <p>
-                    Ao vencer qualquer prêmio, você tem a opção de desafiar sua sorte no mini-game **Duplicar Tinta**. Escolha a garrafa preta ou vermelha para duplicar instantaneamente seu ganho!
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="text-amber-400 font-black mb-1 uppercase tracking-wider text-[10px]">Tabela de Multiplicadores</h3>
-                  <ul className="list-disc list-inside mt-1 space-y-1 text-white/60">
-                    <li><strong className="text-white">MEGA JACKPOT:</strong> Paga <strong className="text-amber-400">1000x</strong>!</li>
-                    <li><strong className="text-white">EPIC/MEGA WIN:</strong> Paga <strong className="text-purple-400">500x / 250x</strong>!</li>
-                    <li><strong className="text-white">IPHONE 15:</strong> Multiplicador especial de <strong className="text-pink-400">500x</strong>!</li>
-                    <li><strong className="text-white">Cédulas Regulares:</strong> Multiplicam a aposta de 2x a 100x.</li>
-                    <li><strong className="text-white">Quase/Salvo:</strong> Recupera 0.1x ou 0.5x da aposta para continuar jogando!</li>
-                  </ul>
-                </div>
-              </div>
-
-              <button 
-                onClick={() => setShowInfoModal(false)}
-                className="mt-6 py-3 bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-900 font-black uppercase text-xs rounded-xl transition-all shadow-lg shadow-yellow-500/10"
-                id="understand-info-button"
-              >
-                Entendi
-              </button>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* OVERLAY: Interactive Double-or-Nothing Tattoo Ink Gamble Mini-Game */}
-      <AnimatePresence>
-        {showGambleModal && (
-          <div className="fixed inset-0 bg-black/95 backdrop-blur-sm flex items-center justify-center z-50 p-4" id="gamble-modal">
-            <motion.div 
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-[#0b1220] border-2 border-purple-500/30 rounded-3xl p-6 w-full max-w-[360px] shadow-[0_0_35px_rgba(139,92,246,0.2)] flex flex-col items-center relative text-center"
-            >
-              <div className="absolute top-4 right-4">
-                <button 
-                  onClick={collectGambleWinnings} 
-                  className="text-white/40 hover:text-white bg-white/5 hover:bg-white/10 p-1.5 rounded-full transition-all"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-
-              <div className="flex items-center gap-1.5 text-[9px] font-black text-purple-400 uppercase tracking-[0.25em] mb-1">
-                <Sparkles size={12} className="animate-spin" />
-                Desafio Multiplicador
-              </div>
-
-              <h2 className="text-xl font-black text-white uppercase tracking-tight">
-                DOBRO OU NADA?
-              </h2>
-              
-              <p className="text-[11px] text-white/60 mt-1 max-w-[250px]">
-                Escolha a garrafa de tinta correta para duplicar o seu prêmio acumulado!
-              </p>
-
-              {/* Stake visualization */}
-              <div className="my-5 py-2.5 px-4 rounded-2xl bg-white/5 border border-white/5 flex flex-col items-center gap-1 w-full max-w-[280px]">
-                <span className="text-[9px] text-white/40 uppercase font-bold">Prêmio Atual</span>
-                <span className="text-2xl font-black text-emerald-400 font-mono">
-                  {formatBRL(gambleAmount)}
-                </span>
-                
-                {gambleAmount > 0 && !gambleResult && (
-                  <div className="flex items-center gap-1.5 text-[10px] text-purple-300 font-semibold mt-1">
-                    <span>Ganhos possíveis:</span>
-                    <strong className="text-amber-400 font-bold font-mono">{formatBRL(gambleAmount * 2)}</strong>
-                  </div>
-                )}
-              </div>
-
-              {/* Interactive Bottles Selection */}
-              <div className="grid grid-cols-2 gap-4 w-full max-w-[280px] my-4">
-                
-                {/* BLACK INK BOTTLE */}
-                <button
-                  disabled={isGambling || !!gambleResult}
-                  onClick={() => handleGamble('black')}
-                  className={`relative py-5 rounded-2xl flex flex-col items-center justify-center border-2 transition-all active:scale-95 cursor-pointer ${selectedBottle === 'black' ? 'border-cyan-500 bg-cyan-950/20 shadow-[0_0_15px_rgba(6,182,212,0.25)]' : 'border-slate-800 bg-slate-900/40 hover:border-cyan-500/40'}`}
-                >
-                  <motion.div
-                    animate={isGambling && selectedBottle === 'black' ? { rotate: [0, -10, 10, -10, 10, 0], scale: [1, 1.1, 1] } : {}}
-                    transition={{ duration: 1.5, repeat: isGambling ? Infinity : 0 }}
-                    className="w-16 h-16 flex items-center justify-center text-4xl mb-2 filter drop-shadow-[0_4px_6px_rgba(0,0,0,0.5)]"
-                  >
-                    🖤
-                  </motion.div>
-                  <span className="text-xs font-black text-white uppercase tracking-wider">Tinta Preta</span>
-                  <span className="text-[8px] font-bold text-cyan-400/80 uppercase mt-0.5">Atitude Dark</span>
-                </button>
-
-                {/* RED INK BOTTLE */}
-                <button
-                  disabled={isGambling || !!gambleResult}
-                  onClick={() => handleGamble('red')}
-                  className={`relative py-5 rounded-2xl flex flex-col items-center justify-center border-2 transition-all active:scale-95 cursor-pointer ${selectedBottle === 'red' ? 'border-red-500 bg-red-950/20 shadow-[0_0_15px_rgba(239,68,68,0.25)]' : 'border-slate-800 bg-slate-900/40 hover:border-red-500/40'}`}
-                >
-                  <motion.div
-                    animate={isGambling && selectedBottle === 'red' ? { rotate: [0, -10, 10, -10, 10, 0], scale: [1, 1.1, 1] } : {}}
-                    transition={{ duration: 1.5, repeat: isGambling ? Infinity : 0 }}
-                    className="w-16 h-16 flex items-center justify-center text-4xl mb-2 filter drop-shadow-[0_4px_6px_rgba(0,0,0,0.5)]"
-                  >
-                    ❤️
-                  </motion.div>
-                  <span className="text-xs font-black text-white uppercase tracking-wider">Tinta Vermelha</span>
-                  <span className="text-[8px] font-bold text-red-400/80 uppercase mt-0.5">Tattoo Fogo</span>
-                </button>
-
-              </div>
-
-              {/* Feedback and collection triggers */}
-              <div className="w-full max-w-[280px] mt-4 flex flex-col gap-2">
-                {isGambling && (
-                  <span className="text-xs text-purple-300 font-bold animate-pulse uppercase tracking-wider">
-                    Misturando tintas na máquina... 🎨
-                  </span>
-                )}
-
-                {gambleResult === 'won' && (
-                  <div className="flex flex-col gap-2.5">
-                    <span className="text-xs text-green-400 font-black uppercase tracking-wider animate-bounce">
-                      ✨ ACERTOU EM CHEIO! ✨
-                    </span>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        onClick={() => {
-                          setGambleResult(null);
-                          setSelectedBottle(null);
-                        }}
-                        className="py-3 px-2 bg-purple-600 hover:bg-purple-700 active:scale-95 transition-all text-[10px] font-black uppercase rounded-xl tracking-wider text-white cursor-pointer"
-                      >
-                        Dobrar de Novo
-                      </button>
-                      <button
-                        onClick={collectGambleWinnings}
-                        className="py-3 px-2 bg-gradient-to-r from-green-500 to-emerald-600 active:scale-95 transition-all text-[10px] font-black uppercase rounded-xl tracking-wider text-slate-950 cursor-pointer"
-                      >
-                        Coletar Ganhos
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {gambleResult === 'lost' && (
-                  <span className="text-xs text-red-500 font-black uppercase tracking-wider">
-                    Garrafa errada! Tente de novo no próximo giro!
-                  </span>
-                )}
-
-                {!isGambling && !gambleResult && (
-                  <button
-                    onClick={collectGambleWinnings}
-                    className="w-full py-3 bg-slate-800 hover:bg-slate-700 text-white font-black uppercase text-[11px] rounded-xl tracking-wider transition-all"
-                  >
-                    Não arriscar • Coletar {formatBRL(gambleAmount)}
-                  </button>
-                )}
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* Explosion overlay for standard win */}
-      <AnimatePresence>
-        {showWinModal && (
-          <div className="fixed inset-0 flex items-center justify-center pointer-events-none z-40" id="win-celebration">
-            <motion.div 
-              initial={{ scale: 0.5, opacity: 0 }}
-              animate={{ scale: [0.5, 1.2, 1], opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.5 }}
-              className="bg-black/90 border-2 border-yellow-500 px-8 py-5 rounded-3xl flex flex-col items-center shadow-[0_0_50px_rgba(234,179,8,0.5)]"
-            >
-              <span className="text-[10px] text-amber-400 uppercase font-bold tracking-[0.2em] animate-bounce">
-                VITÓRIA!
-              </span>
-              <span className="text-3xl font-black text-white mt-1">
-                +{formatBRL(winAmount)}
-              </span>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* Big Win Celebration Splash screen */}
-      <AnimatePresence>
-        {showBigWin && (
-          <div className="fixed inset-0 bg-black/95 flex flex-col items-center justify-center z-50 p-6" id="big-win-overlay">
-            <motion.div 
-              initial={{ scale: 0.3, rotate: -10 }}
-              animate={{ scale: [0.3, 1.1, 1], rotate: 0 }}
-              exit={{ scale: 0.3, opacity: 0 }}
-              className="flex flex-col items-center text-center max-w-[340px]"
-            >
-              <div className="relative">
-                <motion.div 
-                  animate={{ rotate: 360 }}
-                  transition={{ repeat: Infinity, duration: 8, ease: "linear" }}
-                  className="absolute -inset-10 bg-gradient-to-r from-yellow-500 via-amber-500 to-yellow-500 rounded-full opacity-30 blur-2xl pointer-events-none"
-                />
-                
-                <h2 className="text-4xl font-black italic tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-yellow-200 via-yellow-400 to-amber-600 drop-shadow-[0_4px_12px_rgba(234,179,8,0.6)] uppercase">
-                  GANHO INCRÍVEL!
-                </h2>
-              </div>
-
-              <div className="my-6">
-                <div className="relative w-24 h-24 rounded-full bg-slate-900 border-4 border-yellow-400 flex items-center justify-center shadow-2xl animate-bounce">
-                  <Coins className="w-12 h-12 text-yellow-400 animate-spin" />
-                </div>
-              </div>
-
-              <span className="text-4xl font-black text-white tracking-tight drop-shadow-md">
-                {formatBRL(winAmount)}
-              </span>
-
-              <button 
-                onClick={() => setShowBigWin(false)}
-                className="mt-8 px-8 py-3 bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-900 font-black uppercase text-xs tracking-wider rounded-xl transition-all shadow-lg"
-                id="collect-big-win-button"
-              >
-                Coletar Prêmio
-              </button>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      <ConfirmExitModal
-        isOpen={showExitModal}
-        isSpinning={isSpinning}
-        onConfirm={() => window.location.href = '/app'}
-        onCancel={() => setShowExitModal(false)}
-      />
-
-    </div>
+    </GameBackgroundStage>
   );
 }

@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmExitModal } from '../../components/ConfirmExitModal';
+import { GameBackgroundStage } from '../../components/GameBackgroundStage';
 import { triggerWinConfetti, triggerBigWinConfetti } from '../../lib/confetti';
 
 // Tattoo symbols details for the scratch card
@@ -139,12 +140,16 @@ export function InkReveal() {
   const [currentTime, setCurrentTime] = useState<string>('');
   const [isGameLoaded, setIsGameLoaded] = useState<boolean>(false);
   const [isScratchingAll, setIsScratchingAll] = useState<boolean>(false);
+  const [gameConfig, setGameConfig] = useState<GameConfig | null>(null);
 
   useEffect(() => {
     const fetchMusic = async () => {
       const g = await db.getGame('ink-reveal');
-      if (g && g.bgMusic) {
-        playGameMusic(g.bgMusic);
+      if (g) {
+        setGameConfig(g);
+        if (g.bgMusic) {
+          playGameMusic(g.bgMusic);
+        }
       }
     };
     fetchMusic();
@@ -401,17 +406,114 @@ export function InkReveal() {
   }
 
   return (
-    <div className="fixed inset-0 flex flex-col bg-slate-950 text-white select-none overflow-hidden h-screen w-screen z-50 items-center font-sans">
-      
-      {/* Visual background atmospheric backdrop */}
-      <div 
-        className="absolute inset-0 z-0 bg-cover bg-center opacity-15 mix-blend-color-dodge filter blur-lg" 
-        style={{ backgroundImage: `url('/assets/aistudio/ink-reveal_ba4135ef.jpg')` }} 
-      />
-      <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/90 to-transparent z-0 pointer-events-none" />
+    <GameBackgroundStage
+      salonBg={gameConfig?.bgPage}
+      fallbackSalonBg="/assets/aistudio/ink-reveal_ba4135ef.jpg"
+      machineBg={gameConfig?.bgContainer}
+      machineBaseClass="bg-slate-950/95"
+      maxWidthClass="max-w-[440px]"
+      className="font-sans"
+      overlays={
+        <>
+          {/* Rules / Information Modal */}
+          <AnimatePresence>
+            {showInfoModal && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 bg-black/85 backdrop-blur-sm z-[60] flex items-center justify-center p-4"
+              >
+                <motion.div
+                  initial={{ scale: 0.9, y: 20 }}
+                  animate={{ scale: 1, y: 0 }}
+                  exit={{ scale: 0.9, y: 20 }}
+                  className="bg-neutral-900 border border-yellow-500/30 rounded-3xl p-6 max-w-sm w-full shadow-2xl relative"
+                >
+                  <button
+                    onClick={() => setShowInfoModal(false)}
+                    className="absolute top-4 right-4 text-white/50 hover:text-white"
+                  >
+                    <X size={20} />
+                  </button>
+                  
+                  <h3 className="text-base font-black text-yellow-400 mb-3 tracking-widest uppercase">REGRAS DO JOGO</h3>
+                  <div className="space-y-3.5 text-xs text-white/80 overflow-y-auto max-h-[300px] pr-2 leading-relaxed">
+                    <p>O <strong>Ink Reveal</strong> é um jogo clássico de raspadinha de combinar 3 com temática de estúdio de tatuagem.</p>
+                    <p><strong>Como Jogar:</strong></p>
+                    <ul className="list-disc pl-4 space-y-1">
+                      <li>Selecione o valor de aposta desejado e clique em <strong>Adquirir Cartela</strong>.</li>
+                      <li>Use o mouse ou arraste o dedo nas 9 células cinzas para "limpar" a película protetora.</li>
+                      <li>Você também pode clicar no botão <strong>Raspar Tudo</strong> para revelar todas as áreas de forma rápida.</li>
+                      <li>Se encontrar <strong>3 símbolos de tatuagem idênticos</strong> na mesma cartela, você vence! O prêmio em créditos de tatuagem será creditado em sua conta imediatamente.</li>
+                    </ul>
+                    <p className="text-[10px] text-white/40 italic">Este jogo respeita os limites e as configurações de RTP ativas no painel administrativo.</p>
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
+          {/* Satisfying Win Modal */}
+          <AnimatePresence>
+            {showWinModal && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 bg-black/90 backdrop-blur-md z-[60] flex items-center justify-center p-4"
+              >
+                <motion.div
+                  initial={{ scale: 0.7, rotate: -5 }}
+                  animate={{ scale: 1, rotate: 0 }}
+                  exit={{ scale: 0.7, rotate: -5 }}
+                  className="bg-gradient-to-b from-[#181124] to-[#0c0812] border-2 border-yellow-400 rounded-3xl p-6 max-w-xs w-full shadow-[0_0_40px_rgba(234,179,8,0.3)] text-center relative overflow-hidden"
+                >
+                  <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-yellow-500 via-amber-500 to-yellow-500" />
+                  
+                  <button
+                    onClick={() => setShowWinModal(false)}
+                    className="absolute top-4 right-4 text-white/40 hover:text-white"
+                  >
+                    <X size={18} />
+                  </button>
+                  
+                  <div className="w-16 h-16 mx-auto rounded-full bg-yellow-500/10 border border-yellow-500/40 flex items-center justify-center text-yellow-400 mb-4 animate-bounce">
+                    <Trophy size={32} />
+                  </div>
+
+                  <h2 className="text-xl font-black text-yellow-400 uppercase tracking-widest mb-1">PARABÉNS!</h2>
+                  <p className="text-[10px] text-white/50 uppercase tracking-widest font-bold mb-4">Você completou um Combine 3!</p>
+                  
+                  <div className="bg-white/5 border border-white/5 rounded-2xl py-4 px-2 mb-5">
+                    <p className="text-xs text-white/60 mb-1">Crédito Adicionado</p>
+                    <p className="text-2xl font-black text-emerald-400 font-mono tracking-tight animate-pulse">
+                      + R$ {winAmount.toFixed(2)}
+                    </p>
+                  </div>
+
+                  <button
+                    onClick={() => setShowWinModal(false)}
+                    className="w-full py-3 bg-yellow-500 text-black font-black text-xs uppercase tracking-widest rounded-xl hover:bg-yellow-400 shadow-md hover:scale-105 transition-all"
+                  >
+                    Confirmar Crédito
+                  </button>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <ConfirmExitModal
+            isOpen={showExitModal}
+            isSpinning={gameState === 'purchased' || gameState === 'scratching'}
+            onConfirm={() => window.location.href = '/app'}
+            onCancel={() => setShowExitModal(false)}
+          />
+        </>
+      }
+    >
       {/* App wrapper */}
-      <div className="w-full max-w-[440px] px-4 flex flex-col relative z-10 flex-1 justify-between py-2 overflow-hidden h-full">
+      <div className="w-full px-4 flex flex-col relative z-10 flex-1 justify-between py-2 overflow-hidden h-full">
         
         {/* Navigation bar */}
         <div className="flex items-center justify-between py-2 border-b border-white/5">
@@ -626,103 +728,7 @@ export function InkReveal() {
         </div>
 
       </div>
-
-      {/* Rules / Information Modal */}
-      <AnimatePresence>
-        {showInfoModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-          >
-            <motion.div
-              initial={{ scale: 0.9, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, y: 20 }}
-              className="bg-neutral-900 border border-yellow-500/30 rounded-3xl p-6 max-w-sm w-full shadow-2xl relative"
-            >
-              <button
-                onClick={() => setShowInfoModal(false)}
-                className="absolute top-4 right-4 text-white/50 hover:text-white"
-              >
-                <X size={20} />
-              </button>
-              
-              <h3 className="text-base font-black text-yellow-400 mb-3 tracking-widest uppercase">REGRAS DO JOGO</h3>
-              <div className="space-y-3.5 text-xs text-white/80 overflow-y-auto max-h-[300px] pr-2 leading-relaxed">
-                <p>O <strong>Ink Reveal</strong> é um jogo clássico de raspadinha de combinar 3 com temática de estúdio de tatuagem.</p>
-                <p><strong>Como Jogar:</strong></p>
-                <ul className="list-disc pl-4 space-y-1">
-                  <li>Selecione o valor de aposta desejado e clique em <strong>Adquirir Cartela</strong>.</li>
-                  <li>Use o mouse ou arraste o dedo nas 9 células cinzas para "limpar" a película protetora.</li>
-                  <li>Você também pode clicar no botão <strong>Raspar Tudo</strong> para revelar todas as áreas de forma rápida.</li>
-                  <li>Se encontrar <strong>3 símbolos de tatuagem idênticos</strong> na mesma cartela, você vence! O prêmio em créditos de tatuagem será creditado em sua conta imediatamente.</li>
-                </ul>
-                <p className="text-[10px] text-white/40 italic">Este jogo respeita os limites e as configurações de RTP ativas no painel administrativo.</p>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Satisfying Win Modal */}
-      <AnimatePresence>
-        {showWinModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/90 backdrop-blur-md z-50 flex items-center justify-center p-4"
-          >
-            <motion.div
-              initial={{ scale: 0.7, rotate: -5 }}
-              animate={{ scale: 1, rotate: 0 }}
-              exit={{ scale: 0.7, rotate: -5 }}
-              className="bg-gradient-to-b from-[#181124] to-[#0c0812] border-2 border-yellow-400 rounded-3xl p-6 max-w-xs w-full shadow-[0_0_40px_rgba(234,179,8,0.3)] text-center relative overflow-hidden"
-            >
-              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-yellow-500 via-amber-500 to-yellow-500" />
-              
-              <button
-                onClick={() => setShowWinModal(false)}
-                className="absolute top-4 right-4 text-white/40 hover:text-white"
-              >
-                <X size={18} />
-              </button>
-              
-              <div className="w-16 h-16 mx-auto rounded-full bg-yellow-500/10 border border-yellow-500/40 flex items-center justify-center text-yellow-400 mb-4 animate-bounce">
-                <Trophy size={32} />
-              </div>
-
-              <h2 className="text-xl font-black text-yellow-400 uppercase tracking-widest mb-1">PARABÉNS!</h2>
-              <p className="text-[10px] text-white/50 uppercase tracking-widest font-bold mb-4">Você completou um Combine 3!</p>
-              
-              <div className="bg-white/5 border border-white/5 rounded-2xl py-4 px-2 mb-5">
-                <p className="text-xs text-white/60 mb-1">Crédito Adicionado</p>
-                <p className="text-2xl font-black text-emerald-400 font-mono tracking-tight animate-pulse">
-                  + R$ {winAmount.toFixed(2)}
-                </p>
-              </div>
-
-              <button
-                onClick={() => setShowWinModal(false)}
-                className="w-full py-3 bg-yellow-500 text-black font-black text-xs uppercase tracking-widest rounded-xl hover:bg-yellow-400 shadow-md hover:scale-105 transition-all"
-              >
-                Confirmar Crédito
-              </button>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <ConfirmExitModal
-        isOpen={showExitModal}
-        isSpinning={gameState === 'purchased' || gameState === 'scratching'}
-        onConfirm={() => window.location.href = '/app'}
-        onCancel={() => setShowExitModal(false)}
-      />
-
-    </div>
+    </GameBackgroundStage>
   );
 }
 

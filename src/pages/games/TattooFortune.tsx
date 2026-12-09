@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useAudio } from '../../context/AudioContext';
+import { db, GameConfig } from '../../data/db';
 import { 
   ArrowLeft, Info, HelpCircle, Coins, Zap, Minus, Plus, 
   RefreshCw, Volume2, VolumeX, X, Star, Sparkles, Trophy, 
@@ -9,6 +10,7 @@ import {
 } from 'lucide-react';
 import { ConfirmExitModal } from '../../components/ConfirmExitModal';
 import { GameAlertModal } from '../../components/GameAlertModal';
+import { GameBackgroundStage } from '../../components/GameBackgroundStage';
 import { triggerWinConfetti, triggerBigWinConfetti } from '../../lib/confetti';
 
 // 5x4 Grid definition
@@ -198,7 +200,18 @@ const PAYLINES = [
 export function TattooFortune() {
   const navigate = useNavigate();
   const { user, updateBalance } = useAuth();
-  const { playSfx, isMuted, toggleMute } = useAudio();
+  const { playSfx, isMuted, toggleMute, playGameMusic, stopGameMusic } = useAudio();
+  const [gameConfig, setGameConfig] = useState<GameConfig | null>(null);
+
+  useEffect(() => {
+    db.getGame('tattoo-fortune').then(cfg => {
+      if (cfg) {
+        setGameConfig(cfg);
+        if (cfg.bgMusic) playGameMusic(cfg.bgMusic);
+      }
+    }).catch(() => {});
+    return () => { stopGameMusic(); };
+  }, []);
 
   // Modals & Navigation
   const [showExitModal, setShowExitModal] = useState(false);
@@ -652,16 +665,188 @@ export function TattooFortune() {
   }, [autoPlay, isSpinning, showBonusCelebration, showBigWinCelebration, isBonusMode, freeSpinsLeft]);
 
   return (
-    <div className="fixed inset-0 flex flex-col bg-[#050509] text-white select-none overflow-hidden h-screen w-screen z-50 items-center justify-center">
-      {/* Absolute background image matching user uploaded artwork */}
-      <div 
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-30 pointer-events-none z-0 filter blur-[2px]" 
-        style={{ backgroundImage: "url('/assets/aistudio/file_00000000618c820ebc9dc343f6bd10d6_68818ba1.png')" }} 
-      />
-      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-black/60 z-0 pointer-events-none" />
+    <GameBackgroundStage
+      salonBg={gameConfig?.bgPage}
+      fallbackSalonBg="/assets/aistudio/file_00000000618c820ebc9dc343f6bd10d6_68818ba1.png"
+      machineBg={gameConfig?.bgContainer}
+      machineBaseClass="bg-neutral-950/85"
+      maxWidthClass="max-w-[440px]"
+      overlays={
+        <>
+          {/* 1. Menu Modal (≡): Regras, Tabela de Pagamentos e Sair */}
+          {showMenuModal && (
+            <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
+              <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-neutral-900 p-6 shadow-2xl relative overflow-hidden flex flex-col gap-4">
+                <header className="flex items-center justify-between border-b border-white/10 pb-3">
+                  <h3 className="font-black text-sm tracking-wider uppercase text-amber-400 flex items-center gap-2">
+                    <Menu size={18} />
+                    Menu Tattoo Fortune
+                  </h3>
+                  <button 
+                    onClick={() => setShowMenuModal(false)}
+                    className="p-1 hover:bg-white/10 rounded-lg text-white/50 hover:text-white cursor-pointer"
+                  >
+                    <X size={18} />
+                  </button>
+                </header>
 
-      {/* Main Container Wrapper (Desktop Centered Portrait Stage) */}
-      <div className="relative z-10 flex flex-col justify-between max-w-[440px] w-full h-full max-h-[920px] px-4 py-2 overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.8)] border border-white/10 rounded-3xl bg-neutral-950/80 backdrop-blur-xl">
+                <div className="flex flex-col gap-2.5">
+                  <button 
+                    onClick={() => { setShowMenuModal(false); setShowInfo(true); }}
+                    className="w-full py-3 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-between transition-all cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Info size={16} className="text-cyan-400" />
+                      Regras e Tabela de Pagamentos
+                    </span>
+                    <span>→</span>
+                  </button>
+
+                  <button 
+                    onClick={() => { setShowMenuModal(false); toggleMute(); }}
+                    className="w-full py-3 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-between transition-all cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      {isMuted ? <VolumeX size={16} className="text-red-400" /> : <Volume2 size={16} className="text-emerald-400" />}
+                      Áudio do Jogo ({isMuted ? 'Desligado' : 'Ligado'})
+                    </span>
+                    <span>{isMuted ? 'OFF' : 'ON'}</span>
+                  </button>
+
+                  <button 
+                    onClick={() => { setShowMenuModal(false); setShowExitModal(true); }}
+                    className="w-full py-3 px-4 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 font-bold text-xs uppercase tracking-wider flex items-center justify-between transition-all cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <LogOut size={16} />
+                      Sair para o Lobby
+                    </span>
+                    <span>⮡</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 2. Bonus Celebration Overlay */}
+          {showBonusCelebration && (
+            <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/90 backdrop-blur-xl">
+              <div className="w-full max-w-sm rounded-3xl border border-purple-500/40 bg-gradient-to-b from-[#180a2b] via-[#0b0314] to-[#0f041b] p-6 text-center shadow-[0_0_50px_rgba(122,0,255,0.4)] relative overflow-hidden">
+                <div className="w-20 h-20 mx-auto bg-purple-500/20 border border-purple-500/30 rounded-2xl flex items-center justify-center text-purple-400 mb-4 shadow-[0_0_20px_rgba(122,0,255,0.3)] animate-bounce">
+                  <Flame size={44} className="fill-purple-400 animate-pulse" />
+                </div>
+
+                <span className="text-[10px] font-black tracking-[0.3em] text-fuchsia-400 uppercase block mb-1">LT JOGOS APRESENTA</span>
+                <h2 className="text-2xl font-black text-white tracking-wider uppercase mb-1">TATTOO BONUS!</h2>
+                <h3 className="text-amber-300 font-extrabold text-sm uppercase tracking-wide mb-4">ATIVE SEU PRÊMIO EM TATUAGEM!</h3>
+
+                <p className="text-xs text-white/80 leading-relaxed mb-6">
+                  Você ganhou <span className="text-white font-bold">5 GIROS GRÁTIS</span> especiais na máquina de Tattoo Fortune! Todos os ganhos serão acumulados em vouchers e créditos de tatuagem.
+                </p>
+
+                <button 
+                  onClick={startFreeSpins}
+                  className="w-full py-3 rounded-2xl bg-gradient-to-r from-purple-500 to-fuchsia-600 hover:brightness-110 active:scale-95 transition-all text-white font-black text-sm uppercase tracking-widest shadow-lg shadow-purple-500/20 cursor-pointer"
+                >
+                  DEIXE SUA MARCA!
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* 3. Big Win Celebration Overlay */}
+          {showBigWinCelebration && (
+            <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/90 backdrop-blur-xl">
+              <div className="w-full max-w-sm rounded-3xl border border-amber-500/40 bg-gradient-to-b from-[#2b1f0c] via-[#0f0a03] to-[#120c04] p-6 text-center shadow-[0_0_50px_rgba(245,197,24,0.4)] relative overflow-hidden">
+                <div className="w-20 h-20 mx-auto bg-amber-500/20 border border-amber-500/30 rounded-2xl flex items-center justify-center text-amber-400 mb-4 shadow-[0_0_20px_rgba(245,197,24,0.3)] animate-pulse">
+                  <Trophy size={44} className="fill-amber-400" />
+                </div>
+
+                <span className="text-[10px] font-black tracking-[0.3em] text-amber-400 uppercase block mb-1">GRANDE PRÊMIO</span>
+                <h2 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 tracking-wider uppercase mb-1">
+                  GRANDE GANHO!
+                </h2>
+                <h3 className="text-white font-bold text-xs uppercase tracking-wide mb-4">MÁXIMA ARTE NA PELE!</h3>
+
+                <div className="text-4xl font-black text-amber-300 mb-6 drop-shadow-[0_2px_10px_rgba(245,197,24,0.5)] animate-bounce">
+                  R$ {bigWinValue.toFixed(2)}
+                </div>
+
+                <button 
+                  onClick={() => setShowBigWinCelebration(false)}
+                  className="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:brightness-110 active:scale-95 transition-all text-black font-black text-sm uppercase tracking-widest shadow-lg shadow-amber-500/20 cursor-pointer"
+                >
+                  COLETAR E CONTINUAR
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* 4. Game Info / Help Modal */}
+          {showInfo && (
+            <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
+              <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-neutral-900 p-6 shadow-2xl relative overflow-hidden max-h-[80vh] flex flex-col">
+                <header className="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
+                  <h3 className="font-black text-sm tracking-wider uppercase text-cyan-400 flex items-center gap-1.5">
+                    <Info size={16} />
+                    Regras e Pagamentos
+                  </h3>
+                  <button 
+                    onClick={() => setShowInfo(false)}
+                    className="p-1 hover:bg-white/10 rounded-lg text-white/50 hover:text-white cursor-pointer"
+                  >
+                    <X size={18} />
+                  </button>
+                </header>
+
+                <div className="flex-1 overflow-y-auto space-y-4 pr-1 text-xs text-white/80 leading-relaxed scrollbar-hide">
+                  <div>
+                    <h4 className="font-black text-white uppercase tracking-wider mb-1 text-[10px]">COMO JOGAR</h4>
+                    <p>Configure sua aposta na barra inferior (de R$ 0.5 a R$ 100) e clique no botão central para girar. O jogo possui 50 linhas ativas.</p>
+                  </div>
+
+                  <div>
+                    <h4 className="font-black text-white uppercase tracking-wider mb-1 text-[10px]">PRÊMIOS EM TATUAGEM</h4>
+                    <p className="text-amber-300 font-semibold bg-amber-500/5 border border-amber-500/20 rounded-lg p-2">
+                      Os prêmios na LT Jogos concedem créditos e vouchers para resgate em estúdios de tatuagem parceiros. "DEIXE SUA MARCA!"
+                    </p>
+                  </div>
+
+                  <div>
+                    <h4 className="font-black text-white uppercase tracking-wider mb-1.5 text-[10px]">TABELA DE MULTIPLICADORES</h4>
+                    <div className="grid grid-cols-2 gap-2 text-[10px]">
+                      {Object.entries(SYMBOLS).map(([key, value]) => {
+                        if (key === 'WILD' || key === 'BONUS') return null;
+                        return (
+                          <div key={key} className="flex justify-between items-center bg-black/40 p-1.5 rounded-lg border border-white/5">
+                            <span className="font-bold text-white/90">{value.name}</span>
+                            <span className="text-amber-400 font-extrabold">x{value.multiplier[2]} (5x)</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <ConfirmExitModal 
+            isOpen={showExitModal}
+            onConfirm={() => window.location.href = '/app'}
+            onCancel={() => setShowExitModal(false)}
+          />
+
+          <GameAlertModal 
+            isOpen={!!alertModal?.isOpen}
+            onClose={() => setAlertModal(null)}
+            message={alertModal?.message || ''}
+            type={alertModal?.type || 'info'}
+          />
+        </>
+      }
+    >
+      <div className="flex flex-col justify-between h-full px-4 py-2 overflow-hidden">
         
         {/* Top Header Row with LT JOGOS Brand */}
         <header className="flex items-center justify-between py-1.5 border-b border-white/10">
@@ -917,178 +1102,6 @@ export function TattooFortune() {
         </footer>
 
       </div>
-
-      {/* 1. Menu Modal (≡): Regras, Tabela de Pagamentos e Sair */}
-      {showMenuModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
-          <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-neutral-900 p-6 shadow-2xl relative overflow-hidden flex flex-col gap-4">
-            <header className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h3 className="font-black text-sm tracking-wider uppercase text-amber-400 flex items-center gap-2">
-                <Menu size={18} />
-                Menu Tattoo Fortune
-              </h3>
-              <button 
-                onClick={() => setShowMenuModal(false)}
-                className="p-1 hover:bg-white/10 rounded-lg text-white/50 hover:text-white cursor-pointer"
-              >
-                <X size={18} />
-              </button>
-            </header>
-
-            <div className="flex flex-col gap-2.5">
-              <button 
-                onClick={() => { setShowMenuModal(false); setShowInfo(true); }}
-                className="w-full py-3 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-between transition-all cursor-pointer"
-              >
-                <span className="flex items-center gap-2">
-                  <Info size={16} className="text-cyan-400" />
-                  Regras e Tabela de Pagamentos
-                </span>
-                <span>→</span>
-              </button>
-
-              <button 
-                onClick={() => { setShowMenuModal(false); toggleMute(); }}
-                className="w-full py-3 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-between transition-all cursor-pointer"
-              >
-                <span className="flex items-center gap-2">
-                  {isMuted ? <VolumeX size={16} className="text-red-400" /> : <Volume2 size={16} className="text-emerald-400" />}
-                  Áudio do Jogo ({isMuted ? 'Desligado' : 'Ligado'})
-                </span>
-                <span>{isMuted ? 'OFF' : 'ON'}</span>
-              </button>
-
-              <button 
-                onClick={() => { setShowMenuModal(false); setShowExitModal(true); }}
-                className="w-full py-3 px-4 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 font-bold text-xs uppercase tracking-wider flex items-center justify-between transition-all cursor-pointer"
-              >
-                <span className="flex items-center gap-2">
-                  <LogOut size={16} />
-                  Sair para o Lobby
-                </span>
-                <span>⮡</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 2. Bonus Celebration Overlay */}
-      {showBonusCelebration && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-xl">
-          <div className="w-full max-w-sm rounded-3xl border border-purple-500/40 bg-gradient-to-b from-[#180a2b] via-[#0b0314] to-[#0f041b] p-6 text-center shadow-[0_0_50px_rgba(122,0,255,0.4)] relative overflow-hidden">
-            <div className="w-20 h-20 mx-auto bg-purple-500/20 border border-purple-500/30 rounded-2xl flex items-center justify-center text-purple-400 mb-4 shadow-[0_0_20px_rgba(122,0,255,0.3)] animate-bounce">
-              <Flame size={44} className="fill-purple-400 animate-pulse" />
-            </div>
-
-            <span className="text-[10px] font-black tracking-[0.3em] text-fuchsia-400 uppercase block mb-1">LT JOGOS APRESENTA</span>
-            <h2 className="text-2xl font-black text-white tracking-wider uppercase mb-1">TATTOO BONUS!</h2>
-            <h3 className="text-amber-300 font-extrabold text-sm uppercase tracking-wide mb-4">ATIVE SEU PRÊMIO EM TATUAGEM!</h3>
-
-            <p className="text-xs text-white/80 leading-relaxed mb-6">
-              Você ganhou <span className="text-white font-bold">5 GIROS GRÁTIS</span> especiais na máquina de Tattoo Fortune! Todos os ganhos serão acumulados em vouchers e créditos de tatuagem.
-            </p>
-
-            <button 
-              onClick={startFreeSpins}
-              className="w-full py-3 rounded-2xl bg-gradient-to-r from-purple-500 to-fuchsia-600 hover:brightness-110 active:scale-95 transition-all text-white font-black text-sm uppercase tracking-widest shadow-lg shadow-purple-500/20 cursor-pointer"
-            >
-              DEIXE SUA MARCA!
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* 3. Big Win Celebration Overlay */}
-      {showBigWinCelebration && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-xl">
-          <div className="w-full max-w-sm rounded-3xl border border-amber-500/40 bg-gradient-to-b from-[#2b1f0c] via-[#0f0a03] to-[#120c04] p-6 text-center shadow-[0_0_50px_rgba(245,197,24,0.4)] relative overflow-hidden">
-            <div className="w-20 h-20 mx-auto bg-amber-500/20 border border-amber-500/30 rounded-2xl flex items-center justify-center text-amber-400 mb-4 shadow-[0_0_20px_rgba(245,197,24,0.3)] animate-pulse">
-              <Trophy size={44} className="fill-amber-400" />
-            </div>
-
-            <span className="text-[10px] font-black tracking-[0.3em] text-amber-400 uppercase block mb-1">GRANDE PRÊMIO</span>
-            <h2 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 tracking-wider uppercase mb-1">
-              GRANDE GANHO!
-            </h2>
-            <h3 className="text-white font-bold text-xs uppercase tracking-wide mb-4">MÁXIMA ARTE NA PELE!</h3>
-
-            <div className="text-4xl font-black text-amber-300 mb-6 drop-shadow-[0_2px_10px_rgba(245,197,24,0.5)] animate-bounce">
-              R$ {bigWinValue.toFixed(2)}
-            </div>
-
-            <button 
-              onClick={() => setShowBigWinCelebration(false)}
-              className="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:brightness-110 active:scale-95 transition-all text-black font-black text-sm uppercase tracking-widest shadow-lg shadow-amber-500/20 cursor-pointer"
-            >
-              COLETAR E CONTINUAR
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* 4. Game Info / Help Modal */}
-      {showInfo && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
-          <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-neutral-900 p-6 shadow-2xl relative overflow-hidden max-h-[80vh] flex flex-col">
-            <header className="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
-              <h3 className="font-black text-sm tracking-wider uppercase text-cyan-400 flex items-center gap-1.5">
-                <Info size={16} />
-                Regras e Pagamentos
-              </h3>
-              <button 
-                onClick={() => setShowInfo(false)}
-                className="p-1 hover:bg-white/10 rounded-lg text-white/50 hover:text-white cursor-pointer"
-              >
-                <X size={18} />
-              </button>
-            </header>
-
-            <div className="flex-1 overflow-y-auto space-y-4 pr-1 text-xs text-white/80 leading-relaxed scrollbar-hide">
-              <div>
-                <h4 className="font-black text-white uppercase tracking-wider mb-1 text-[10px]">COMO JOGAR</h4>
-                <p>Configure sua aposta na barra inferior (de R$ 0.5 a R$ 100) e clique no botão central para girar. O jogo possui 50 linhas ativas.</p>
-              </div>
-
-              <div>
-                <h4 className="font-black text-white uppercase tracking-wider mb-1 text-[10px]">PRÊMIOS EM TATUAGEM</h4>
-                <p className="text-amber-300 font-semibold bg-amber-500/5 border border-amber-500/20 rounded-lg p-2">
-                  Os prêmios na LT Jogos concedem créditos e vouchers para resgate em estúdios de tatuagem parceiros. "DEIXE SUA MARCA!"
-                </p>
-              </div>
-
-              <div>
-                <h4 className="font-black text-white uppercase tracking-wider mb-1.5 text-[10px]">TABELA DE MULTIPLICADORES</h4>
-                <div className="grid grid-cols-2 gap-2 text-[10px]">
-                  {Object.entries(SYMBOLS).map(([key, value]) => {
-                    if (key === 'WILD' || key === 'BONUS') return null;
-                    return (
-                      <div key={key} className="flex justify-between items-center bg-black/40 p-1.5 rounded-lg border border-white/5">
-                        <span className="font-bold text-white/90">{value.name}</span>
-                        <span className="text-amber-400 font-extrabold">x{value.multiplier[2]} (5x)</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Confirmation and Alert Modals */}
-      <ConfirmExitModal 
-        isOpen={showExitModal}
-        onConfirm={() => window.location.href = '/app'}
-        onCancel={() => setShowExitModal(false)}
-      />
-
-      <GameAlertModal 
-        isOpen={!!alertModal?.isOpen}
-        onClose={() => setAlertModal(null)}
-        message={alertModal?.message || ''}
-        type={alertModal?.type || 'info'}
-      />
-    </div>
+    </GameBackgroundStage>
   );
 }

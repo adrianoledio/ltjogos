@@ -10,6 +10,7 @@ import { ArrowLeft, Info, HelpCircle, Coins, Zap, Minus, Plus, RefreshCw, Volume
 import { GameLoader } from '../../components/GameLoader';
 import { ConfirmExitModal } from '../../components/ConfirmExitModal';
 import { GameAlertModal } from '../../components/GameAlertModal';
+import { GameBackgroundStage } from '../../components/GameBackgroundStage';
 import { triggerWinConfetti, triggerBigWinConfetti } from '../../lib/confetti';
 const coverImg = '/assets/aistudio/calavera-ink_b562260c.jpg';
 
@@ -892,14 +893,121 @@ export function CalaveraInk() {
   };
 
   return (
-    <div className="fixed inset-0 flex flex-col bg-slate-950 text-white select-none overflow-hidden h-screen w-screen z-50 items-center">
-      
-      {/* Immersive Day of the Dead Dark Backdrop */}
-      <div className="absolute inset-0 z-0 bg-cover bg-center opacity-25 mix-blend-color-dodge filter blur-md" style={{ backgroundImage: `url(${coverImg})` }} />
-      <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/80 to-transparent z-0 pointer-events-none" />
+    <GameBackgroundStage
+      salonBg={gameConfig?.bgPage}
+      fallbackSalonBg={coverImg}
+      machineBg={gameConfig?.bgContainer}
+      machineBaseClass="bg-slate-950/95"
+      maxWidthClass="max-w-[440px]"
+      overlays={
+        <>
+          <AnimatePresence>
+            {showInfoModal && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[60] flex items-center justify-center p-4"
+              >
+                <motion.div
+                  initial={{ scale: 0.9, y: 20 }}
+                  animate={{ scale: 1, y: 0 }}
+                  exit={{ scale: 0.9, y: 20 }}
+                  className="bg-neutral-900 border border-yellow-500/30 rounded-3xl p-6 max-w-sm w-full shadow-2xl relative"
+                >
+                  <button
+                    onClick={() => setShowInfoModal(false)}
+                    className="absolute top-4 right-4 text-white/50 hover:text-white"
+                  >
+                    <X size={20} />
+                  </button>
+                  
+                  <h3 className="text-lg font-black text-yellow-400 mb-2 tracking-wider">REGRAS DO JOGO</h3>
+                  <div className="space-y-3 text-xs text-white/80 overflow-y-auto max-h-[300px] pr-2">
+                    <p><strong>Calavera Ink</strong> é um slot de 5 colunas e 4 linhas com cascatas ativas e multiplicadores crescentes.</p>
+                    <p><strong>Multiplicadores:</strong> Toda vitória em cascata aumenta o multiplicador para a próxima cascata do mesmo giro (x1 ➔ x2 ➔ x3 ➔ x5).</p>
+                    <p><strong>Molduras Douradas:</strong> Símbolos selecionados aleatoriamente nas colunas 2, 3 e 4 recebem uma moldura dourada. Se formarem combinação de vitória, transformam-se em <strong>WILD</strong> na próxima cascata!</p>
+                    <p><strong>Rodadas Grátis:</strong> 3 ou mais símbolos SCATTER ativam 12 Rodadas Grátis, onde os multiplicadores não resetam entre giros!</p>
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
+          <AnimatePresence>
+            {showBetSelectionModal && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[60] flex items-center justify-center p-4"
+              >
+                <motion.div
+                  initial={{ scale: 0.9, y: 20 }}
+                  animate={{ scale: 1, y: 0 }}
+                  exit={{ scale: 0.9, y: 20 }}
+                  className="bg-neutral-900 border border-yellow-500/30 rounded-3xl p-6 max-w-sm w-full shadow-2xl relative"
+                >
+                  <button
+                    onClick={() => setShowBetSelectionModal(false)}
+                    className="absolute top-4 right-4 text-white/50 hover:text-white"
+                  >
+                    <X size={20} />
+                  </button>
+                  
+                  <h3 className="text-base font-black text-yellow-400 mb-4 tracking-wider uppercase text-center">Selecionar Aposta</h3>
+                  
+                  <div className="grid grid-cols-3 gap-2">
+                    {[0.4, 0.8, 1.2, 2.0, 4.0, 10.0, 20.0, 50.0, 100.0].map(val => (
+                      <button
+                        key={val}
+                        onClick={() => {
+                          setBaseBet(val);
+                          setShowBetSelectionModal(false);
+                        }}
+                        className={`py-3 rounded-xl border text-xs font-bold font-mono transition-all ${
+                          baseBet === val 
+                            ? 'bg-yellow-500 text-black border-yellow-400' 
+                            : 'bg-slate-950 border-white/10 text-white/70 hover:bg-white/5'
+                        }`}
+                      >
+                        R$ {val.toFixed(2)}
+                      </button>
+                    ))}
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <AnimatePresence>
+            {showWinCelebration && <WinCelebrationIndicator amount={winAmount} />}
+            {showBigWin && (
+              <BigWinScreen
+                amount={!freeSpinsActive && totalFreeSpinWin > 0 && winAmount === 0 ? totalFreeSpinWin : winAmount}
+                onClose={() => { setShowBigWin(false); setIsShaking(false); }}
+              />
+            )}
+          </AnimatePresence>
+
+          <ConfirmExitModal
+            isOpen={showExitModal}
+            isSpinning={isSpinning || freeSpinsActive}
+            onConfirm={() => window.location.href = '/app'}
+            onCancel={() => setShowExitModal(false)}
+          />
+
+          <GameAlertModal
+            isOpen={!!alertModal?.isOpen}
+            onClose={() => setAlertModal(null)}
+            message={alertModal?.message || ''}
+            type={alertModal?.type || 'info'}
+          />
+        </>
+      }
+    >
       {/* Main Container */}
-      <div className="w-full max-w-[440px] px-4 flex flex-col relative z-10 flex-1 justify-between py-2 overflow-hidden h-full">
+      <div className="w-full px-4 flex flex-col relative z-10 flex-1 justify-between py-2 overflow-hidden h-full">
         
         {/* Top Header Row */}
         <div className="flex items-center justify-between py-2 border-b border-white/5">
@@ -1135,112 +1243,6 @@ export function CalaveraInk() {
           <span>{currentTime}</span>
         </div>
       </div>
-
-      {/* Info Rules Modal */}
-      <AnimatePresence>
-        {showInfoModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-          >
-            <motion.div
-              initial={{ scale: 0.9, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, y: 20 }}
-              className="bg-neutral-900 border border-yellow-500/30 rounded-3xl p-6 max-w-sm w-full shadow-2xl relative"
-            >
-              <button
-                onClick={() => setShowInfoModal(false)}
-                className="absolute top-4 right-4 text-white/50 hover:text-white"
-              >
-                <X size={20} />
-              </button>
-              
-              <h3 className="text-lg font-black text-yellow-400 mb-2 tracking-wider">REGRAS DO JOGO</h3>
-              <div className="space-y-3 text-xs text-white/80 overflow-y-auto max-h-[300px] pr-2">
-                <p><strong>Calavera Ink</strong> é um slot de 5 colunas e 4 linhas com cascatas ativas e multiplicadores crescentes.</p>
-                <p><strong>Multiplicadores:</strong> Toda vitória em cascata aumenta o multiplicador para a próxima cascata do mesmo giro (x1 ➔ x2 ➔ x3 ➔ x5).</p>
-                <p><strong>Molduras Douradas:</strong> Símbolos selecionados aleatoriamente nas colunas 2, 3 e 4 recebem uma moldura dourada. Se formarem combinação de vitória, transformam-se em <strong>WILD</strong> na próxima cascata!</p>
-                <p><strong>Rodadas Grátis:</strong> 3 ou mais símbolos SCATTER ativam 12 Rodadas Grátis, onde os multiplicadores não resetam entre giros!</p>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Bet Selection Modal */}
-      <AnimatePresence>
-        {showBetSelectionModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-          >
-            <motion.div
-              initial={{ scale: 0.9, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, y: 20 }}
-              className="bg-neutral-900 border border-yellow-500/30 rounded-3xl p-6 max-w-sm w-full shadow-2xl relative"
-            >
-              <button
-                onClick={() => setShowBetSelectionModal(false)}
-                className="absolute top-4 right-4 text-white/50 hover:text-white"
-              >
-                <X size={20} />
-              </button>
-              
-              <h3 className="text-base font-black text-yellow-400 mb-4 tracking-wider uppercase text-center">Selecionar Aposta</h3>
-              
-              <div className="grid grid-cols-3 gap-2">
-                {[0.4, 0.8, 1.2, 2.0, 4.0, 10.0, 20.0, 50.0, 100.0].map(val => (
-                  <button
-                    key={val}
-                    onClick={() => {
-                      setBaseBet(val);
-                      setShowBetSelectionModal(false);
-                    }}
-                    className={`py-3 rounded-xl border text-xs font-bold font-mono transition-all ${
-                      baseBet === val 
-                        ? 'bg-yellow-500 text-black border-yellow-400' 
-                        : 'bg-slate-950 border-white/10 text-white/70 hover:bg-white/5'
-                    }`}
-                  >
-                    R$ {val.toFixed(2)}
-                  </button>
-                ))}
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Floating win celebrations and Big wins overlay */}
-      <AnimatePresence>
-        {showWinCelebration && <WinCelebrationIndicator amount={winAmount} />}
-        {showBigWin && (
-          <BigWinScreen
-            amount={!freeSpinsActive && totalFreeSpinWin > 0 && winAmount === 0 ? totalFreeSpinWin : winAmount}
-            onClose={() => { setShowBigWin(false); setIsShaking(false); }}
-          />
-        )}
-      </AnimatePresence>
-
-      <ConfirmExitModal
-        isOpen={showExitModal}
-        isSpinning={isSpinning || freeSpinsActive}
-        onConfirm={() => window.location.href = '/app'}
-        onCancel={() => setShowExitModal(false)}
-      />
-
-      <GameAlertModal
-        isOpen={!!alertModal?.isOpen}
-        onClose={() => setAlertModal(null)}
-        message={alertModal?.message || ''}
-        type={alertModal?.type || 'info'}
-      />
-    </div>
+    </GameBackgroundStage>
   );
 }

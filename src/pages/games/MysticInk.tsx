@@ -9,6 +9,7 @@ import { SlotService } from '../../services/slotService';
 import { ArrowLeft, Info, Wallet, Coins, Zap, Minus, Plus, Play, RefreshCw } from 'lucide-react';
 import { GameLoader } from '../../components/GameLoader';
 import { ConfirmExitModal } from '../../components/ConfirmExitModal';
+import { GameBackgroundStage } from '../../components/GameBackgroundStage';
 import { triggerWinConfetti, triggerBigWinConfetti } from '../../lib/confetti';
 import { CachedImage } from '../../components/common/CachedImage';
 import { preloadAssets } from '../../lib/assetCache';
@@ -793,18 +794,235 @@ export function MysticInk() {
           }
         }
       `}</style>
-      {!isGameLoaded && (
-        <GameLoader 
-          onComplete={() => setIsGameLoaded(true)} 
-          gameName={isWildTattoo ? "WILD TATTOO" : "MYSTIC INK"} 
-          backgroundImage={gameConfig?.bgPage || gameConfig?.thumbnail} 
-        />
-      )}
-      <AnimatePresence>
-        {showBigWin && <BigWinModal amount={winAmount} onComplete={() => setShowBigWin(false)} />}
-      </AnimatePresence>
- 
-      <div className={`fixed inset-0 text-white font-sans flex flex-col z-50 overflow-hidden ${isWildTattoo ? 'bg-gradient-to-b from-[#1a0709] via-[#0b0304] to-[#140608]' : 'bg-surface-dark'}`}>
+      <GameBackgroundStage
+        salonBg={gameConfig?.bgPage}
+        fallbackSalonBg={isWildTattoo ? '/assets/aistudio/wild-tattoo_9f45522e.jpg' : '/assets/aistudio/mystik-ink_eeb7e131.jpg'}
+        machineBg={gameConfig?.bgContainer}
+        machineBaseClass={isWildTattoo ? 'bg-gradient-to-b from-[#1a0709]/95 via-[#0b0304]/95 to-[#140608]/95' : 'bg-surface-dark/95'}
+        maxWidthClass="max-w-[440px]"
+        className="font-sans"
+        overlays={
+          <>
+            {!isGameLoaded && (
+              <GameLoader 
+                onComplete={() => setIsGameLoaded(true)} 
+                gameName={isWildTattoo ? "WILD TATTOO" : "MYSTIC INK"} 
+                backgroundImage={gameConfig?.bgPage || (isWildTattoo ? '/assets/aistudio/wild-tattoo_9f45522e.jpg' : '/assets/aistudio/mystik-ink_eeb7e131.jpg')} 
+              />
+            )}
+            <AnimatePresence>
+              {showBigWin && <BigWinModal amount={winAmount} onComplete={() => setShowBigWin(false)} />}
+            </AnimatePresence>
+
+            {/* Info Modal */}
+            <AnimatePresence>
+              {showInfoModal && (
+                <motion.div 
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="fixed inset-0 bg-black/80 z-[100] flex items-center justify-center p-4 backdrop-blur-sm"
+                  onClick={() => setShowInfoModal(false)}
+                >
+                  <motion.div 
+                    initial={{ scale: 0.9, y: 20 }}
+                    animate={{ scale: 1, y: 0 }}
+                    exit={{ scale: 0.9, y: 20 }}
+                    className="bg-[#1a2456] border-2 border-[#B8860B] rounded-xl p-6 max-w-md w-full shadow-[0_0_30px_rgba(218,165,32,0.3)] max-h-[80vh] overflow-y-auto"
+                    onClick={e => e.stopPropagation()}
+                  >
+                    <h2 className="text-2xl font-serif font-bold text-[#DAA520] mb-4 text-center border-b border-[#B8860B]/30 pb-2">Regras e Pagamentos</h2>
+                    
+                    <div className="space-y-6 text-sm text-white/90">
+                      <section>
+                        <h3 className="text-lg font-bold text-[#f472b6] mb-2">1024 Formas de Ganhar</h3>
+                        <p className="mb-2">Os ganhos são pagos para símbolos adjacentes da esquerda para a direita, começando pelo rolo mais à esquerda.</p>
+                        <p>O prêmio é multiplicado pelo valor da aposta, pelo número de formas vencedoras e pelos multiplicadores do topo.</p>
+                      </section>
+
+                      <section>
+                        <h3 className="text-lg font-bold text-[#f472b6] mb-2">Multiplicadores do Topo</h3>
+                        <p>A cada giro, multiplicadores aleatórios deslizam no rolo superior. Se uma coluna participar de uma vitória, o multiplicador acima dela será somado e aplicado ao prêmio final!</p>
+                      </section>
+
+                      <section>
+                        <h3 className="text-lg font-bold text-[#f472b6] mb-2">Rodadas Grátis</h3>
+                        <p>Consiga 3 ou mais símbolos SCATTER em qualquer lugar para ativar 10 Rodadas Grátis.</p>
+                        <p>Durante as Rodadas Grátis, um multiplicador global crescente é aplicado a todas as vitórias, aumentando a cada rodada!</p>
+                      </section>
+
+                      <section>
+                        <h3 className="text-lg font-bold text-[#f472b6] mb-3">Tabela de Pagamentos (Multiplicadores Base)</h3>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="bg-[#0a0514] p-3 rounded-lg border border-[#B8860B]/20">
+                            <div className="flex justify-center mb-2">{renderSymbol('POTION')}</div>
+                            <div className="text-center text-xs space-y-1">
+                              <p>5x = 5.0</p>
+                              <p>4x = 2.5</p>
+                              <p>3x = 1.0</p>
+                            </div>
+                          </div>
+                          <div className="bg-[#0a0514] p-3 rounded-lg border border-[#B8860B]/20">
+                            <div className="flex justify-center mb-2">{renderSymbol('SCALES')}</div>
+                            <div className="text-center text-xs space-y-1">
+                              <p>5x = 4.0</p>
+                              <p>4x = 2.0</p>
+                              <p>3x = 0.8</p>
+                            </div>
+                          </div>
+                          <div className="bg-[#0a0514] p-3 rounded-lg border border-[#B8860B]/20">
+                            <div className="flex justify-center mb-2">{renderSymbol('A')}</div>
+                            <div className="text-center text-xs space-y-1">
+                              <p>5x = 3.0</p>
+                              <p>4x = 1.5</p>
+                              <p>3x = 0.5</p>
+                            </div>
+                          </div>
+                          <div className="bg-[#0a0514] p-3 rounded-lg border border-[#B8860B]/20">
+                            <div className="flex justify-center mb-2">{renderSymbol('K')}</div>
+                            <div className="text-center text-xs space-y-1">
+                              <p>5x = 2.5</p>
+                              <p>4x = 1.2</p>
+                              <p>3x = 0.4</p>
+                            </div>
+                          </div>
+                          <div className="bg-[#0a0514] p-3 rounded-lg border border-[#B8860B]/20">
+                            <div className="flex justify-center mb-2">{renderSymbol('Q')}</div>
+                            <div className="text-center text-xs space-y-1">
+                              <p>5x = 2.0</p>
+                              <p>4x = 1.0</p>
+                              <p>3x = 0.3</p>
+                            </div>
+                          </div>
+                          <div className="bg-[#0a0514] p-3 rounded-lg border border-[#B8860B]/20">
+                            <div className="flex justify-center mb-2">{renderSymbol('J')}</div>
+                            <div className="text-center text-xs space-y-1">
+                              <p>5x = 1.5</p>
+                              <p>4x = 0.8</p>
+                              <p>3x = 0.2</p>
+                            </div>
+                          </div>
+                          <div className="bg-[#0a0514] p-3 rounded-lg border border-[#B8860B]/20">
+                            <div className="flex justify-center mb-2">{renderSymbol('10')}</div>
+                            <div className="text-center text-xs space-y-1">
+                              <p>5x = 1.0</p>
+                              <p>4x = 0.5</p>
+                              <p>3x = 0.1</p>
+                            </div>
+                          </div>
+                          <div className="bg-[#0a0514] p-3 rounded-lg border border-[#B8860B]/20">
+                            <div className="flex justify-center mb-2">{renderSymbol('9')}</div>
+                            <div className="text-center text-xs space-y-1">
+                              <p>5x = 1.0</p>
+                              <p>4x = 0.5</p>
+                              <p>3x = 0.1</p>
+                            </div>
+                          </div>
+                        </div>
+                      </section>
+
+                      <section className="bg-[#0a0514] p-4 rounded-lg border border-[#B8860B]/20">
+                        <div className="flex items-center gap-4 mb-2">
+                          <div className="w-16 h-16 shrink-0">{renderSymbol('WILD')}</div>
+                          <div>
+                            <h4 className="font-bold text-[#DAA520]">Símbolo WILD</h4>
+                            <p className="text-xs">Substitui todos os símbolos, exceto SCATTER.</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-4 mt-4">
+                          <div className="w-16 h-16 shrink-0">{renderSymbol('SCATTER')}</div>
+                          <div>
+                            <h4 className="font-bold text-[#DAA520]">Símbolo SCATTER</h4>
+                            <p className="text-xs">3 ou mais ativam as Rodadas Grátis.</p>
+                          </div>
+                        </div>
+                      </section>
+                    </div>
+
+                    <button 
+                      onClick={() => setShowInfoModal(false)}
+                      className="mt-6 w-full py-3 bg-gradient-to-r from-[#B8860B] to-[#DAA520] text-black font-bold rounded-lg shadow-lg hover:brightness-110 transition-all"
+                    >
+                      ENTENDI
+                    </button>
+                  </motion.div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* Buy Feature Modal */}
+            <AnimatePresence>
+              {showBuyFeatureModal && (
+                <motion.div 
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="fixed inset-0 bg-black/85 z-[110] flex items-center justify-center p-4 backdrop-blur-md"
+                  onClick={() => setShowBuyFeatureModal(false)}
+                >
+                  <motion.div 
+                    initial={{ scale: 0.9, y: 20 }}
+                    animate={{ scale: 1, y: 0 }}
+                    exit={{ scale: 0.9, y: 20 }}
+                    className="bg-[#1f090b] border-2 border-amber-500/40 rounded-2xl p-6 max-w-sm w-full shadow-[0_0_35px_rgba(245,158,11,0.25)] text-center relative overflow-hidden"
+                    onClick={e => e.stopPropagation()}
+                  >
+                    {/* Decorative Japanese dragon pattern / lantern overlay */}
+                    <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-amber-600 via-amber-400 to-amber-600" />
+                    
+                    <h2 className="text-xl font-black uppercase tracking-widest text-amber-400 mb-2 mt-2">
+                      Comprar Funcionalidade
+                    </h2>
+                    
+                    <p className="text-xs text-white/70 mb-5 leading-relaxed">
+                      Adquira <span className="text-amber-400 font-bold">10 Rodadas Grátis</span> com multiplicadores globais que aumentam a cada rodada!
+                    </p>
+
+                    <div className="bg-black/45 border border-amber-950/50 p-4 rounded-xl mb-6">
+                      <span className="text-[10px] uppercase font-bold tracking-widest text-amber-500/60 block mb-1">Preço Total</span>
+                      <span className="text-2xl font-black text-amber-400">
+                        R$ {(bet * 50).toFixed(2)}
+                      </span>
+                      <span className="text-[10px] text-white/40 block mt-1">(50x o valor da aposta de R$ {bet.toFixed(2)})</span>
+                    </div>
+
+                    <div className="flex gap-3">
+                      <button 
+                        onClick={() => setShowBuyFeatureModal(false)}
+                        className="flex-1 py-3 bg-white/5 hover:bg-white/10 active:scale-95 text-white/80 font-bold rounded-xl transition-all border border-white/5"
+                      >
+                        VOLTAR
+                      </button>
+                      {user && user.balance >= (bet * 50) ? (
+                        <button 
+                          onClick={buyFreeSpins}
+                          className="flex-1 py-3 bg-gradient-to-b from-amber-400 to-amber-600 hover:from-amber-300 hover:to-amber-500 active:scale-95 text-black font-black uppercase tracking-wider rounded-xl shadow-lg shadow-amber-900/20 transition-all"
+                        >
+                          CONFIRMAR
+                        </button>
+                      ) : (
+                        <button 
+                          disabled
+                          className="flex-1 py-3 bg-white/5 text-red-500/50 border border-red-950/30 font-black uppercase tracking-wider rounded-xl cursor-not-allowed"
+                        >
+                          SALDO INSuf.
+                        </button>
+                      )}
+                    </div>
+                  </motion.div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <ConfirmExitModal
+              isOpen={showExitModal}
+              isSpinning={isSpinning || freeSpins > 0}
+              onConfirm={() => window.location.href = '/app'}
+              onCancel={() => setShowExitModal(false)}
+            />
+          </>
+        }
+      >
         
         {/* Header */}
         <div className={`flex-none flex items-center justify-between px-4 py-2.5 bg-black/50 backdrop-blur-md border-b border-white/5 ${isWildTattoo ? 'h-14 bg-black/80 border-amber-950/20' : ''}`}>
@@ -1249,213 +1467,7 @@ export function MysticInk() {
           )}
         </div>
 
-      {/* Info Modal */}
-      <AnimatePresence>
-        {showInfoModal && (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/80 z-[100] flex items-center justify-center p-4 backdrop-blur-sm"
-            onClick={() => setShowInfoModal(false)}
-          >
-            <motion.div 
-              initial={{ scale: 0.9, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, y: 20 }}
-              className="bg-[#1a2456] border-2 border-[#B8860B] rounded-xl p-6 max-w-md w-full shadow-[0_0_30px_rgba(218,165,32,0.3)] max-h-[80vh] overflow-y-auto"
-              onClick={e => e.stopPropagation()}
-            >
-              <h2 className="text-2xl font-serif font-bold text-[#DAA520] mb-4 text-center border-b border-[#B8860B]/30 pb-2">Regras e Pagamentos</h2>
-              
-              <div className="space-y-6 text-sm text-white/90">
-                <section>
-                  <h3 className="text-lg font-bold text-[#f472b6] mb-2">1024 Formas de Ganhar</h3>
-                  <p className="mb-2">Os ganhos são pagos para símbolos adjacentes da esquerda para a direita, começando pelo rolo mais à esquerda.</p>
-                  <p>O prêmio é multiplicado pelo valor da aposta, pelo número de formas vencedoras e pelos multiplicadores do topo.</p>
-                </section>
-
-                <section>
-                  <h3 className="text-lg font-bold text-[#f472b6] mb-2">Multiplicadores do Topo</h3>
-                  <p>A cada giro, multiplicadores aleatórios deslizam no rolo superior. Se uma coluna participar de uma vitória, o multiplicador acima dela será somado e aplicado ao prêmio final!</p>
-                </section>
-
-                <section>
-                  <h3 className="text-lg font-bold text-[#f472b6] mb-2">Rodadas Grátis</h3>
-                  <p>Consiga 3 ou mais símbolos SCATTER em qualquer lugar para ativar 10 Rodadas Grátis.</p>
-                  <p>Durante as Rodadas Grátis, um multiplicador global crescente é aplicado a todas as vitórias, aumentando a cada rodada!</p>
-                </section>
-
-                <section>
-                  <h3 className="text-lg font-bold text-[#f472b6] mb-3">Tabela de Pagamentos (Multiplicadores Base)</h3>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="bg-[#0a0514] p-3 rounded-lg border border-[#B8860B]/20">
-                      <div className="flex justify-center mb-2">{renderSymbol('POTION')}</div>
-                      <div className="text-center text-xs space-y-1">
-                        <p>5x = 5.0</p>
-                        <p>4x = 2.5</p>
-                        <p>3x = 1.0</p>
-                      </div>
-                    </div>
-                    <div className="bg-[#0a0514] p-3 rounded-lg border border-[#B8860B]/20">
-                      <div className="flex justify-center mb-2">{renderSymbol('SCALES')}</div>
-                      <div className="text-center text-xs space-y-1">
-                        <p>5x = 4.0</p>
-                        <p>4x = 2.0</p>
-                        <p>3x = 0.8</p>
-                      </div>
-                    </div>
-                    <div className="bg-[#0a0514] p-3 rounded-lg border border-[#B8860B]/20">
-                      <div className="flex justify-center mb-2">{renderSymbol('A')}</div>
-                      <div className="text-center text-xs space-y-1">
-                        <p>5x = 3.0</p>
-                        <p>4x = 1.5</p>
-                        <p>3x = 0.5</p>
-                      </div>
-                    </div>
-                    <div className="bg-[#0a0514] p-3 rounded-lg border border-[#B8860B]/20">
-                      <div className="flex justify-center mb-2">{renderSymbol('K')}</div>
-                      <div className="text-center text-xs space-y-1">
-                        <p>5x = 2.5</p>
-                        <p>4x = 1.2</p>
-                        <p>3x = 0.4</p>
-                      </div>
-                    </div>
-                    <div className="bg-[#0a0514] p-3 rounded-lg border border-[#B8860B]/20">
-                      <div className="flex justify-center mb-2">{renderSymbol('Q')}</div>
-                      <div className="text-center text-xs space-y-1">
-                        <p>5x = 2.0</p>
-                        <p>4x = 1.0</p>
-                        <p>3x = 0.3</p>
-                      </div>
-                    </div>
-                    <div className="bg-[#0a0514] p-3 rounded-lg border border-[#B8860B]/20">
-                      <div className="flex justify-center mb-2">{renderSymbol('J')}</div>
-                      <div className="text-center text-xs space-y-1">
-                        <p>5x = 1.5</p>
-                        <p>4x = 0.8</p>
-                        <p>3x = 0.2</p>
-                      </div>
-                    </div>
-                    <div className="bg-[#0a0514] p-3 rounded-lg border border-[#B8860B]/20">
-                      <div className="flex justify-center mb-2">{renderSymbol('10')}</div>
-                      <div className="text-center text-xs space-y-1">
-                        <p>5x = 1.0</p>
-                        <p>4x = 0.5</p>
-                        <p>3x = 0.1</p>
-                      </div>
-                    </div>
-                    <div className="bg-[#0a0514] p-3 rounded-lg border border-[#B8860B]/20">
-                      <div className="flex justify-center mb-2">{renderSymbol('9')}</div>
-                      <div className="text-center text-xs space-y-1">
-                        <p>5x = 1.0</p>
-                        <p>4x = 0.5</p>
-                        <p>3x = 0.1</p>
-                      </div>
-                    </div>
-                  </div>
-                </section>
-
-                <section className="bg-[#0a0514] p-4 rounded-lg border border-[#B8860B]/20">
-                  <div className="flex items-center gap-4 mb-2">
-                    <div className="w-16 h-16 shrink-0">{renderSymbol('WILD')}</div>
-                    <div>
-                      <h4 className="font-bold text-[#DAA520]">Símbolo WILD</h4>
-                      <p className="text-xs">Substitui todos os símbolos, exceto SCATTER.</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-4 mt-4">
-                    <div className="w-16 h-16 shrink-0">{renderSymbol('SCATTER')}</div>
-                    <div>
-                      <h4 className="font-bold text-[#DAA520]">Símbolo SCATTER</h4>
-                      <p className="text-xs">3 ou mais ativam as Rodadas Grátis.</p>
-                    </div>
-                  </div>
-                </section>
-              </div>
-
-              <button 
-                onClick={() => setShowInfoModal(false)}
-                className="mt-6 w-full py-3 bg-gradient-to-r from-[#B8860B] to-[#DAA520] text-black font-bold rounded-lg shadow-lg hover:brightness-110 transition-all"
-              >
-                ENTENDI
-              </button>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Buy Feature Modal */}
-      <AnimatePresence>
-        {showBuyFeatureModal && (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/85 z-[110] flex items-center justify-center p-4 backdrop-blur-md"
-            onClick={() => setShowBuyFeatureModal(false)}
-          >
-            <motion.div 
-              initial={{ scale: 0.9, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, y: 20 }}
-              className="bg-[#1f090b] border-2 border-amber-500/40 rounded-2xl p-6 max-w-sm w-full shadow-[0_0_35px_rgba(245,158,11,0.25)] text-center relative overflow-hidden"
-              onClick={e => e.stopPropagation()}
-            >
-              {/* Decorative Japanese dragon pattern / lantern overlay */}
-              <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-amber-600 via-amber-400 to-amber-600" />
-              
-              <h2 className="text-xl font-black uppercase tracking-widest text-amber-400 mb-2 mt-2">
-                Comprar Funcionalidade
-              </h2>
-              
-              <p className="text-xs text-white/70 mb-5 leading-relaxed">
-                Adquira <span className="text-amber-400 font-bold">10 Rodadas Grátis</span> com multiplicadores globais que aumentam a cada rodada!
-              </p>
-
-              <div className="bg-black/45 border border-amber-950/50 p-4 rounded-xl mb-6">
-                <span className="text-[10px] uppercase font-bold tracking-widest text-amber-500/60 block mb-1">Preço Total</span>
-                <span className="text-2xl font-black text-amber-400">
-                  R$ {(bet * 50).toFixed(2)}
-                </span>
-                <span className="text-[10px] text-white/40 block mt-1">(50x o valor da aposta de R$ {bet.toFixed(2)})</span>
-              </div>
-
-              <div className="flex gap-3">
-                <button 
-                  onClick={() => setShowBuyFeatureModal(false)}
-                  className="flex-1 py-3 bg-white/5 hover:bg-white/10 active:scale-95 text-white/80 font-bold rounded-xl transition-all border border-white/5"
-                >
-                  VOLTAR
-                </button>
-                {user && user.balance >= (bet * 50) ? (
-                  <button 
-                    onClick={buyFreeSpins}
-                    className="flex-1 py-3 bg-gradient-to-b from-amber-400 to-amber-600 hover:from-amber-300 hover:to-amber-500 active:scale-95 text-black font-black uppercase tracking-wider rounded-xl shadow-lg shadow-amber-900/20 transition-all"
-                  >
-                    CONFIRMAR
-                  </button>
-                ) : (
-                  <button 
-                    disabled
-                    className="flex-1 py-3 bg-white/5 text-red-500/50 border border-red-950/30 font-black uppercase tracking-wider rounded-xl cursor-not-allowed"
-                  >
-                    SALDO INSuf.
-                  </button>
-                )}
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <ConfirmExitModal
-        isOpen={showExitModal}
-        isSpinning={isSpinning || freeSpins > 0}
-        onConfirm={() => window.location.href = '/app'}
-        onCancel={() => setShowExitModal(false)}
-      />
-    </div>
+      </GameBackgroundStage>
     </>
   );
 }
