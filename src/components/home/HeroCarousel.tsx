@@ -9,7 +9,7 @@ import { preloadAssets } from '../../lib/assetCache';
 const FALLBACK_SLIDES = [
   {
     id: 'mystic-ink',
-    image: 'https://images.unsplash.com/photo-1605806616949-1e87b487bc2a?q=80&w=1920&auto=format&fit=crop',
+    image: '/assets/aistudio/mystik-ink_eeb7e131.jpg',
     title: 'Mystic Ink',
     subtitle: 'Slots • Jogue com seus créditos de tatuagem!',
     cta: 'JOGAR AGORA',
@@ -18,7 +18,7 @@ const FALLBACK_SLIDES = [
   },
   {
     id: 'tattoo-slot',
-    image: 'https://images.unsplash.com/photo-1598252571565-794637d7a2ee?q=80&w=1920&auto=format&fit=crop',
+    image: '/assets/aistudio/tattoo-slot_e8c40853.jpg',
     title: 'Tattoo Slot',
     subtitle: 'Slots • Obtenha combinações lendárias',
     cta: 'JOGAR AGORA',
@@ -68,7 +68,7 @@ export function HeroCarousel() {
 
         return {
           id: game.id,
-          image: game.bgPage || game.thumbnail || 'https://images.unsplash.com/photo-1605806616949-1e87b487bc2a?q=80&w=1920&auto=format&fit=crop',
+          image: game.bgPage || game.thumbnail || '/assets/aistudio/mystik-ink_eeb7e131.jpg',
           title: game.name.toUpperCase(),
           subtitle: `${categoryLabel} • Aposta Mínima: R$ ${game.minBet.toFixed(2)}`,
           cta: 'JOGAR AGORA',

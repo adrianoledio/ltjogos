@@ -1,15 +1,15 @@
-import { SupabaseClient } from '@supabase/supabase-js';
+import type { FirestoreAdapter } from './lib/firebase-admin';
 
 export class RtpMonitor {
-  private supabase: SupabaseClient;
+  private db: FirestoreAdapter;
   private intervalId: NodeJS.Timeout | null = null;
 
-  constructor(supabaseClient: SupabaseClient) {
-    this.supabase = supabaseClient;
+  constructor(db: FirestoreAdapter) {
+    this.db = db;
   }
 
   public startMonitoring(intervalHours = 6) {
-    console.log("Starting backend RTP monitoring service...");
+    console.log("Starting backend RTP monitoring service (Firestore)...");
     // Run once on startup after 10s
     setTimeout(() => {
       this.checkRtpCompliance();
@@ -30,53 +30,30 @@ export class RtpMonitor {
 
   public async checkRtpCompliance() {
     try {
-      const url = (this.supabase as any)?.supabaseUrl;
-      if (!url || typeof url !== 'string' || url.includes("placeholder") || !url.startsWith("http")) {
-        return;
-      }
-
       console.log("Running scheduled RTP compliance verification...");
 
-      // 1. Fetch recent transactions (last 1000 or past 24 hours)
-      const { data: transactions, error } = await this.supabase
-        .from("transactions")
-        .select("*")
-        .in("type", ["bet", "win"])
-        .order("date", { ascending: false })
-        .limit(2000);
+      // 1. Fetch recent transactions (single-field orderBy to avoid composite index requirement)
+      const snapshot = await this.db.collection("transactions")
+        .orderBy("date", "desc")
+        .limit(2000)
+        .get();
 
-      if (error) {
-        const msg = error.message || '';
-        const str = String(error);
-        if (
-          error.code === '42P01' ||
-          msg.includes("does not exist") ||
-          msg.includes("Could not find the table") ||
-          msg.includes("fetch failed") ||
-          msg.includes("ENOTFOUND") ||
-          msg.includes("fetch") ||
-          str.includes("fetch failed") ||
-          str.includes("TypeError")
-        ) {
-          return;
-        }
-        console.log("RTP Monitor info fetching transactions:", msg);
-        return;
-      }
+      const transactions = snapshot.docs
+        .map((doc) => doc.data())
+        .filter((tx: any) => tx.type === "bet" || tx.type === "win");
 
-      if (!transactions || transactions.length === 0) {
+      if (transactions.length === 0) {
         console.log("RTP Monitor: No bet/win transactions recorded yet.");
         return;
       }
 
       // 2. Fetch games configured RTP
-      const { data: games } = await this.supabase.from("games").select("id, name, rtp");
+      const gamesSnapshot = await this.db.collection("games").get();
       const gameRtpMap: Record<string, number> = {};
-      if (games) {
-        games.forEach((g: any) => {
-          gameRtpMap[g.id] = g.rtp || 97;
-        });
-      }
+      gamesSnapshot.docs.forEach((doc) => {
+        const g = doc.data();
+        gameRtpMap[doc.id] = g.rtp || 97;
+      });
 
       // 3. Group bets and wins by gameId
       const stats: Record<string, { totalBets: number; totalWins: number; count: number }> = {};
@@ -106,12 +83,10 @@ export class RtpMonitor {
 
         // If variance exceeds 4% tolerance on significant volume
         if (variance > 4.0 && data.totalBets > 200) {
-          const alertType = actualRtp > targetRtp ? '📈 RTP Acima da Meta (Risco p/ Plataforma)' : '📉 RTP Abaixo da Meta (Risco p/ Jogadores)';
           console.warn(`[RTP Alert] Desvio significativo detectado para ${gameId}: Desvio de ${variance.toFixed(2)}%`);
 
           try {
-            await this.supabase.from("notifications").insert({
-              id: 'rtp_alert_' + Date.now() + Math.random().toString(36).substring(2, 6),
+            await this.db.collection("notifications").add({
               title: `⚠️ Alerta de Desvio RTP (${gameId})`,
               message: `O RTP atual de ${actualRtp.toFixed(2)}% diverge do alvo configurado (${targetRtp}%). Verifique os parâmetros de premiação.`,
               type: 'warning',
@@ -125,19 +100,7 @@ export class RtpMonitor {
 
       console.log("RTP compliance verification completed successfully.");
     } catch (err: any) {
-      const msg = err?.message || '';
-      const str = String(err);
-      if (
-        msg.includes("fetch failed") ||
-        msg.includes("ENOTFOUND") ||
-        msg.includes("fetch") ||
-        str.includes("fetch failed") ||
-        str.includes("TypeError") ||
-        err?.name === "TypeError"
-      ) {
-        return;
-      }
-      console.log("Note in RTP compliance check:", msg || err);
+      console.error("Error in RTP compliance check:", err);
     }
   }
 }

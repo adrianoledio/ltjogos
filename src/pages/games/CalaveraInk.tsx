@@ -11,7 +11,7 @@ import { GameLoader } from '../../components/GameLoader';
 import { ConfirmExitModal } from '../../components/ConfirmExitModal';
 import { GameAlertModal } from '../../components/GameAlertModal';
 import { triggerWinConfetti, triggerBigWinConfetti } from '../../lib/confetti';
-const coverImg = '/images/calavera_ink_cover_1784495373476.jpg';
+const coverImg = '/assets/aistudio/calavera-ink_b562260c.jpg';
 
 // Payout weights and definitions
 const SYMBOLS_WEIGHTS = {

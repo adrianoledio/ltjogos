@@ -406,7 +406,7 @@ export function InkReveal() {
       {/* Visual background atmospheric backdrop */}
       <div 
         className="absolute inset-0 z-0 bg-cover bg-center opacity-15 mix-blend-color-dodge filter blur-lg" 
-        style={{ backgroundImage: `url('https://images.unsplash.com/photo-1560707854-fb9a10eea18b?q=80&w=1920&auto=format&fit=crop')` }} 
+        style={{ backgroundImage: `url('/assets/aistudio/ink-reveal_ba4135ef.jpg')` }} 
       />
       <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/90 to-transparent z-0 pointer-events-none" />
 

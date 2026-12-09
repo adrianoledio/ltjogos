@@ -956,7 +956,7 @@ export function YakuzaInk() {
         {loading && (
           <GameLoader
             onComplete={() => setLoading(false)}
-            backgroundImage="https://images.unsplash.com/photo-1578632767115-351597cf2477?q=80&w=800&auto=format&fit=crop"
+            backgroundImage="/assets/aistudio/Yakuza-Ink_6982285e.jpg"
             gameName="Yakuza Ink"
           />
         )}

@@ -1,0 +1,151 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and balance information.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "password": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "admin", "partner", "player"] },
+        "balance": { "type": "number" },
+        "earnings": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "dailyPrizeTotal": { "type": "number" },
+        "lastPrizeDate": { "type": "string" },
+        "lastLoginBonusDate": { "type": "string" },
+        "referrals": { "type": "number" },
+        "unlockFirstWithdrawal": { "type": "boolean" },
+        "referralLink": { "type": "string" },
+        "referralCode": { "type": "string" },
+        "withdrawalsCount": { "type": "number" },
+        "referredBy": { "type": "string" },
+        "referralCounted": { "type": "boolean" },
+        "level": { "type": "number" },
+        "betVolume": { "type": "number" }
+      },
+      "required": ["id", "email", "role"]
+    },
+    "Game": {
+      "title": "Game",
+      "description": "Game configuration and RTP settings.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "active": { "type": "boolean" },
+        "minBet": { "type": "number" },
+        "maxBet": { "type": "number" },
+        "rtp": { "type": "number" },
+        "thumbnail": { "type": "string" },
+        "bgPage": { "type": "string" },
+        "bgContainer": { "type": "string" },
+        "bgMusic": { "type": "string" },
+        "category": { "type": "string" },
+        "featured": { "type": "boolean" }
+      },
+      "required": ["id", "name"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Financial transaction record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["deposit", "withdraw", "bet", "win"] },
+        "amount": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected", "completed"] },
+        "date": { "type": "string", "format": "date-time" },
+        "gameId": { "type": "string" },
+        "metadata": { "type": "object" }
+      },
+      "required": ["id", "userId", "type", "amount", "status", "date"]
+    },
+    "Settings": {
+      "title": "Settings",
+      "description": "Global system settings.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "data": { "type": "object" }
+      },
+      "required": ["id", "data"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "System or user notification.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string", "enum": ["info", "success", "warning", "error"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "targetUserId": { "type": "string" }
+      },
+      "required": ["id", "title", "message", "type", "createdAt"]
+    },
+    "Promotion": {
+      "title": "Promotion",
+      "description": "Marketing promotion or coupon.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "code": { "type": "string" },
+        "discount": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "code", "active"]
+    },
+    "Banner": {
+      "title": "Banner",
+      "description": "Homepage carousel banner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "link": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "imageUrl", "active"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles."
+    },
+    "/games/{gameId}": {
+      "schema": "Game",
+      "description": "Game configurations."
+    },
+    "/transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "All platform transactions."
+    },
+    "/settings/{settingsId}": {
+      "schema": "Settings",
+      "description": "System-wide settings."
+    },
+    "/notifications/{notificationId}": {
+      "schema": "Notification",
+      "description": "Alerts and news."
+    },
+    "/promotions/{promotionId}": {
+      "schema": "Promotion",
+      "description": "Active promos."
+    },
+    "/banners/{bannerId}": {
+      "schema": "Banner",
+      "description": "Frontend banners."
+    }
+  }
+}

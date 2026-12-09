@@ -1,7 +1,10 @@
 import express from "express";
 import path from "path";
-import { app, supabase } from "./server/app";
+import { app } from "./server/app";
 import { RtpMonitor } from "./server/rtpMonitor";
+import { seedDatabase } from "./server/lib/seed";
+
+import { db } from "./server/lib/firebase-admin";
 
 async function startServer() {
   const PORT = 3000;
@@ -19,13 +22,15 @@ async function startServer() {
     });
   }
 
+  await seedDatabase();
+
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on http://localhost:${PORT}`);
     try {
-      const rtpMonitor = new RtpMonitor(supabase);
-      rtpMonitor.startMonitoring(6);
+      const rtpMonitor = new RtpMonitor(db);
+      rtpMonitor.startMonitoring();
     } catch (e) {
-      console.warn("RtpMonitor initialization info:", e);
+      console.warn("RtpMonitor initialization error:", e);
     }
   });
 }

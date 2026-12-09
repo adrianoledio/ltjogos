@@ -1,9 +1,8 @@
 import express from "express";
-import { createClient } from "@supabase/supabase-js";
+import { db } from "./lib/firebase-admin";
 import path from "path";
 import { sendDepositNotificationEmail } from "./lib/sendDepositEmail";
 import { verifyAndApprovePayment, syncAllPendingDeposits } from "./services/checkStatus";
-import { getValidSupabaseCredentials, isConfiguredSupabase } from "../src/lib/supabase";
 import { RtpMonitor } from "./rtpMonitor";
 import {
   computeTattooSlotOutcome,
@@ -15,35 +14,9 @@ import {
   computeInkRevealOutcome,
 } from "./slotEngine";
 
-// Supabase Configuration
-const { url: validServerUrl, key: validServerKey } = getValidSupabaseCredentials();
-export const isServerSupabaseConfigured = isConfiguredSupabase(validServerUrl, validServerKey);
+// Firebase/Firestore Configuration (Supabase removed)
+const logSupabaseError = (context: string, err: any) => console.log(`${context}:`, err);
 
-console.log("Supabase initialized with URL:", isServerSupabaseConfigured ? validServerUrl : "offline fallback mode");
-export const supabase = createClient(
-  isServerSupabaseConfigured ? validServerUrl : "https://placeholder.supabase.co",
-  isServerSupabaseConfigured ? validServerKey : "placeholder"
-);
-
-function logSupabaseError(context: string, err: any) {
-  if (!err) return;
-  const msg = typeof err === 'string' ? err : err.message || '';
-  const str = String(err);
-  const stack = typeof err?.stack === 'string' ? err.stack : '';
-  if (
-    msg.includes("fetch failed") ||
-    msg.includes("ENOTFOUND") ||
-    msg.includes("ECONNREFUSED") ||
-    msg.includes("placeholder") ||
-    str.includes("fetch failed") ||
-    str.includes("TypeError") ||
-    stack.includes("fetch failed") ||
-    err.name === "TypeError"
-  ) {
-    return;
-  }
-  console.log(`${context}:`, msg || err);
-}
 
 // In-memory caches for offline / standalone execution
 const DEFAULT_ADMIN_USER: any = {
@@ -102,15 +75,9 @@ app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
   app.get("/api/users", async (req, res) => {
     try {
-      if (!isServerSupabaseConfigured) {
-        return res.json(Array.from(inMemoryUsers.values()));
-      }
-      const { data, error } = await supabase.from("users").select("*");
-      if (error) {
-        logSupabaseError("Supabase info fetching users", error);
-        return res.json(Array.from(inMemoryUsers.values()));
-      }
-      res.json((data || []).map((u: any) => ({
+      const snapshot = await db.collection("users").get();
+      const users = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      res.json(users.map((u: any) => ({
         ...u,
         balance: Number(u.balance ?? 0),
         earnings: Number(u.earnings ?? 0),
@@ -118,38 +85,30 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
         referralCounted: !!u.referralCounted
       })));
     } catch (error: any) {
-      logSupabaseError("Supabase offline/unreachable for users", error);
+      logSupabaseError("Firestore info fetching users", error);
       res.json(Array.from(inMemoryUsers.values()));
     }
   });
 
   app.get("/api/users/:id", async (req, res) => {
     try {
-      if (!isServerSupabaseConfigured) {
-        const u = inMemoryUsers.get(req.params.id);
-        if (!u) {
-          return res.status(404).json({ error: "User not found" });
-        }
-        return res.json({
-          ...u,
-          balance: Number(u.balance ?? 0),
-          earnings: Number(u.earnings ?? 0),
-          unlockFirstWithdrawal: !!u.unlockFirstWithdrawal,
-          referralCounted: !!u.referralCounted
-        });
-      }
-      const { data, error } = await supabase.from("users").select("*").eq("id", req.params.id).maybeSingle();
-      if (error || !data) {
+      const docRef = db.collection("users").doc(req.params.id);
+      const docSnap = await docRef.get();
+      
+      if (!docSnap.exists) {
         const u = inMemoryUsers.get(req.params.id);
         if (u) return res.json(u);
         return res.status(404).json({ error: "User not found" });
       }
+      
+      const data = docSnap.data();
       res.json({
+        id: docSnap.id,
         ...data,
-        balance: Number(data.balance ?? 0),
-        earnings: Number(data.earnings ?? 0),
-        unlockFirstWithdrawal: !!data.unlockFirstWithdrawal,
-        referralCounted: !!data.referralCounted
+        balance: Number(data?.balance ?? 0),
+        earnings: Number(data?.earnings ?? 0),
+        unlockFirstWithdrawal: !!data?.unlockFirstWithdrawal,
+        referralCounted: !!data?.referralCounted
       });
     } catch (error: any) {
       const u = inMemoryUsers.get(req.params.id);
@@ -177,37 +136,8 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
       };
       if (id) {
         inMemoryUsers.set(id, { ...payload });
-      }
-      if (!isServerSupabaseConfigured) {
-        return res.json({ success: true, offline: true });
-      }
-      let { error } = await supabase.from("users").upsert(payload);
-      if (error && (error.message?.toLowerCase().includes("column") || error.message?.toLowerCase().includes("does not exist") || error.message?.toLowerCase().includes("schema"))) {
-        delete payload.lastLoginBonusDate;
-        delete payload.phone;
-        const res2 = await supabase.from("users").upsert(payload);
-        error = res2.error;
-        if (error && error.message?.toLowerCase().includes("column")) {
-          // If still error, retry with minimal safe columns
-          const minimalPayload = {
-            id: payload.id,
-            name: payload.name,
-            email: payload.email,
-            password: payload.password,
-            role: payload.role,
-            balance: payload.balance,
-            earnings: payload.earnings,
-            createdAt: payload.createdAt,
-            dailyPrizeTotal: payload.dailyPrizeTotal || 0,
-            lastPrizeDate: payload.lastPrizeDate || null
-          };
-          const res3 = await supabase.from("users").upsert(minimalPayload);
-          error = res3.error;
-        }
-      }
-      if (error) {
-        logSupabaseError("Supabase save user status", error);
-        return res.json({ success: true, offline: true });
+        // Firestore persistence
+        await db.collection("users").doc(id).set(payload, { merge: true });
       }
       res.json({ success: true });
     } catch (error: any) {
@@ -218,17 +148,11 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
   app.get("/api/games", async (req, res) => {
     try {
-      if (!isServerSupabaseConfigured) {
-        return res.json(inMemoryGames);
-      }
-      const { data, error } = await supabase.from("games").select("*");
-      if (error) {
-        logSupabaseError("Supabase info fetching games", error);
-        return res.json(inMemoryGames);
-      }
-      res.json((data || []).map((g: any) => ({ ...g, active: !!g.active, featured: !!g.featured })));
+      const snapshot = await db.collection("games").get();
+      const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      res.json(data.map((g: any) => ({ ...g, active: !!g.active, featured: !!g.featured })));
     } catch (error: any) {
-      logSupabaseError("Supabase offline/unreachable for games", error);
+      logSupabaseError("Firestore info fetching games", error);
       res.json(inMemoryGames);
     }
   });
@@ -243,29 +167,8 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
       if (existingIdx >= 0) inMemoryGames[existingIdx] = payload;
       else inMemoryGames.push(payload);
 
-      if (!isServerSupabaseConfigured) {
-        return res.json({ success: true, offline: true });
-      }
-      let { error } = await supabase.from("games").upsert(payload);
-      if (error && (error.message?.toLowerCase().includes("featured") || error.message?.toLowerCase().includes("column"))) {
-        delete payload.featured;
-        const res2 = await supabase.from("games").upsert(payload);
-        error = res2.error;
-        if (error && error.message?.toLowerCase().includes("column")) {
-          const minimalPayload: any = {
-            id: payload.id,
-            name: payload.name,
-            active: payload.active,
-            rtp: payload.rtp,
-            category: payload.category
-          };
-          const res3 = await supabase.from("games").upsert(minimalPayload);
-          error = res3.error;
-        }
-      }
-      if (error) {
-        logSupabaseError("Supabase save game status", error);
-        return res.json({ success: true, offline: true });
+      if (id) {
+        await db.collection("games").doc(id).set(payload, { merge: true });
       }
       res.json({ success: true });
     } catch (error: any) {
@@ -302,25 +205,18 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
       let userData: any = null;
 
       try {
-        if (isServerSupabaseConfigured) {
-          if (userId) {
-            const { data: u } = await supabase.from("users").select("*").eq("id", userId).single();
-            if (u) {
-              userData = u;
-              userRole = u.role || 'user';
-            }
-          }
-          const { data: s } = await supabase.from("settings").select("data").eq("id", "global").single();
-          if (s && s.data) {
-            settingsData = s.data;
-          }
-        } else {
-          if (userId && inMemoryUsers.has(userId)) {
-            userData = inMemoryUsers.get(userId);
+        if (userId) {
+          const uSnap = await db.collection("users").doc(userId).get();
+          if (uSnap.exists) {
+            userData = uSnap.data();
             userRole = userData?.role || 'user';
           }
-          if (inMemorySettings) {
-            settingsData = inMemorySettings;
+        }
+        const sSnap = await db.collection("settings").doc("global").get();
+        if (sSnap.exists) {
+          const s = sSnap.data();
+          if (s && s.data) {
+            settingsData = s.data;
           }
         }
       } catch (e) {
@@ -436,15 +332,11 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
   app.get("/api/transactions", async (req, res) => {
     try {
-      if (!isServerSupabaseConfigured) {
-        return res.json(inMemoryTransactions);
-      }
-      const { data, error } = await supabase.from("transactions").select("*").order("date", { ascending: false });
-      if (error) {
-        return res.json(inMemoryTransactions);
-      }
-      res.json((data || []).map((t: any) => ({ ...t, metadata: t.metadata ? (typeof t.metadata === 'string' ? JSON.parse(t.metadata) : t.metadata) : null })));
+      const snapshot = await db.collection("transactions").orderBy("date", "desc").get();
+      const transactions = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      res.json(transactions.map((t: any) => ({ ...t, metadata: t.metadata ? (typeof t.metadata === 'string' ? JSON.parse(t.metadata) : t.metadata) : null })));
     } catch (error: any) {
+      logSupabaseError("Firestore info fetching transactions", error);
       res.json(inMemoryTransactions);
     }
   });
@@ -454,29 +346,27 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
       const { id, userId, type, amount, status, date, gameId, metadata } = req.body;
       const txObj = { id, userId, type, amount, status, date, gameId, metadata: metadata || null };
       inMemoryTransactions.unshift(txObj);
-      if (!isServerSupabaseConfigured) {
-        return res.json({ success: true, offline: true });
-      }
-      const { error } = await supabase.from("transactions").upsert(txObj);
-      if (error) {
-        return res.json({ success: true, warning: error.message });
+      
+      if (id) {
+        await db.collection("transactions").doc(id).set(txObj, { merge: true });
       }
       res.json({ success: true });
     } catch (error: any) {
+      logSupabaseError("Firestore note saving transaction", error);
       res.json({ success: true, offline: true });
     }
   });
 
   app.get("/api/settings", async (req, res) => {
     try {
-      if (!isServerSupabaseConfigured) {
+      const docRef = db.collection("settings").doc("global");
+      const docSnap = await docRef.get();
+      
+      if (!docSnap.exists) {
         return res.json(inMemorySettings);
       }
-      const { data, error } = await supabase.from("settings").select("data").eq("id", "global").maybeSingle();
-      if (error) {
-        logSupabaseError("Supabase info fetching settings", error);
-        return res.json(inMemorySettings);
-      }
+      
+      const data = docSnap.data();
       if (data && data.data) {
         const parsed = typeof data.data === 'string' ? JSON.parse(data.data) : data.data;
         inMemorySettings = parsed;
@@ -485,7 +375,7 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
         res.json(inMemorySettings);
       }
     } catch (error: any) {
-      logSupabaseError("Supabase offline/unreachable for settings", error);
+      logSupabaseError("Firestore info fetching settings", error);
       res.json(inMemorySettings);
     }
   });
@@ -493,17 +383,10 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
   app.post("/api/settings", async (req, res) => {
     try {
       inMemorySettings = req.body;
-      if (!isServerSupabaseConfigured) {
-        return res.json({ success: true, offline: true });
-      }
-      const { error } = await supabase.from("settings").upsert({
+      await db.collection("settings").doc("global").set({
         id: 'global',
         data: req.body
-      });
-      if (error) {
-        logSupabaseError("Supabase save settings status", error);
-        return res.json({ success: true, offline: true });
-      }
+      }, { merge: true });
       res.json({ success: true });
     } catch (error: any) {
       logSupabaseError("Internal/network note saving settings", error);
@@ -514,17 +397,11 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
   // Notifications
   app.get("/api/notifications", async (req, res) => {
     try {
-      if (!isServerSupabaseConfigured) return res.json(inMemoryNotifications);
-      const { data, error } = await supabase.from("notifications").select("*").order("createdAt", { ascending: false });
-      if (error) {
-        if (error.code === '42P01' || error.message?.includes("Could not find the table") || error.message?.includes("does not exist")) {
-          return res.json(inMemoryNotifications);
-        }
-        logSupabaseError("Supabase info fetching notifications", error);
-        return res.json(inMemoryNotifications);
-      }
-      res.json(data || []);
+      const snapshot = await db.collection("notifications").orderBy("createdAt", "desc").get();
+      const notifications = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      res.json(notifications);
     } catch (error: any) {
+      logSupabaseError("Firestore info fetching notifications", error);
       res.json(inMemoryNotifications);
     }
   });
@@ -534,15 +411,12 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
       const { id, title, message, type, createdAt, targetUserId } = req.body;
       const notifObj = { id, title, message, type, createdAt, targetUserId: targetUserId || null };
       inMemoryNotifications.unshift(notifObj);
-      if (!isServerSupabaseConfigured) {
-        return res.json({ success: true, offline: true });
-      }
-      const { error } = await supabase.from("notifications").upsert(notifObj);
-      if (error) {
-        return res.json({ success: true, warning: error.message });
-      }
+      
+      const docId = id || 'notif_' + Date.now() + Math.random().toString(36).substring(2, 7);
+      await db.collection("notifications").doc(docId).set(notifObj, { merge: true });
       res.json({ success: true });
     } catch (error: any) {
+      logSupabaseError("Firestore note saving notification", error);
       res.json({ success: true, offline: true });
     }
   });
@@ -551,15 +425,11 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
     try {
       const idx = inMemoryNotifications.findIndex(n => n.id === req.params.id);
       if (idx >= 0) inMemoryNotifications.splice(idx, 1);
-      if (!isServerSupabaseConfigured) {
-        return res.json({ success: true, offline: true });
-      }
-      const { error } = await supabase.from("notifications").delete().eq("id", req.params.id);
-      if (error) {
-        return res.json({ success: true, warning: error.message });
-      }
+      
+      await db.collection("notifications").doc(req.params.id).delete();
       res.json({ success: true });
     } catch (error: any) {
+      logSupabaseError("Firestore error deleting notification", error);
       res.json({ success: true, offline: true });
     }
   });
@@ -567,15 +437,15 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
   app.delete("/api/transactions", async (req, res) => {
     try {
       inMemoryTransactions.length = 0;
-      if (!isServerSupabaseConfigured) {
-        return res.json({ success: true, offline: true });
-      }
-      const { error } = await supabase.from("transactions").delete().neq("id", "none");
-      if (error) {
-        return res.json({ success: true, warning: error.message });
-      }
+      
+      const snapshot = await db.collection("transactions").get();
+      const batch = db.batch();
+      snapshot.docs.forEach(doc => batch.delete(doc.ref));
+      await batch.commit();
+      
       res.json({ success: true });
     } catch (error: any) {
+      logSupabaseError("Firestore error clearing transactions", error);
       res.json({ success: true, offline: true });
     }
   });
@@ -592,44 +462,47 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
         inMemorySettings.platformDailyPrizeTotal = 0;
       }
 
-      if (!isServerSupabaseConfigured) {
-        return res.json({ success: true, message: "Dados financeiros zerados com sucesso. Usuários mantidos." });
-      }
-
       // 1. Delete all transactions
       try {
-        await supabase.from("transactions").delete().neq("id", "none");
+        const snapshot = await db.collection("transactions").get();
+        const batch = db.batch();
+        snapshot.docs.forEach(doc => batch.delete(doc.ref));
+        await batch.commit();
       } catch (txErr) {
-        // quiet
+        console.error("Error resetting transactions in Firestore:", txErr);
       }
 
-      // 2. Reset all users balance and earnings to 0 (keeping all accounts intact)
+      // 2. Reset all users balance and earnings to 0
       try {
-        const { data: allUsers } = await supabase.from("users").select("id");
-        if (allUsers && allUsers.length > 0) {
-          for (const u of allUsers) {
-            await supabase.from("users").update({
-              balance: 0,
-              earnings: 0,
-              dailyPrizeTotal: 0,
-              withdrawalsCount: 0
-            }).eq("id", u.id);
-          }
-        }
+        const snapshot = await db.collection("users").get();
+        const batch = db.batch();
+        snapshot.docs.forEach(doc => {
+          batch.update(doc.ref, {
+            balance: 0,
+            earnings: 0,
+            dailyPrizeTotal: 0,
+            withdrawalsCount: 0
+          });
+        });
+        await batch.commit();
       } catch (uErr) {
-        // quiet
+        console.error("Error resetting user balances in Firestore:", uErr);
       }
 
       // 3. Reset platform settings daily prize
       try {
-        const { data: s } = await supabase.from("settings").select("data").eq("id", "global").single();
-        if (s && s.data) {
-          const parsed = typeof s.data === 'string' ? JSON.parse(s.data) : s.data;
-          parsed.platformDailyPrizeTotal = 0;
-          await supabase.from("settings").upsert({ id: "global", data: parsed });
+        const docRef = db.collection("settings").doc("global");
+        const docSnap = await docRef.get();
+        if (docSnap.exists) {
+          const s = docSnap.data();
+          if (s && s.data) {
+            const parsed = typeof s.data === 'string' ? JSON.parse(s.data) : s.data;
+            parsed.platformDailyPrizeTotal = 0;
+            await docRef.set({ data: parsed }, { merge: true });
+          }
         }
       } catch (sErr) {
-        // quiet
+        console.error("Error resetting settings in Firestore:", sErr);
       }
 
       res.json({ success: true, message: "Dados financeiros zerados com sucesso. Usuários mantidos." });
@@ -641,15 +514,19 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
   app.delete("/api/users", async (req, res) => {
     try {
       inMemoryUsers.clear();
-      if (!isServerSupabaseConfigured) {
-        return res.json({ success: true, offline: true });
-      }
-      const { error } = await supabase.from("users").delete().neq("id", "none");
-      if (error) {
-        return res.json({ success: true, warning: error.message });
-      }
+      
+      const snapshot = await db.collection("users").get();
+      const batch = db.batch();
+      snapshot.docs.forEach(doc => {
+        if (doc.id !== DEFAULT_ADMIN_USER.id) {
+          batch.delete(doc.ref);
+        }
+      });
+      await batch.commit();
+      
       res.json({ success: true });
     } catch (error: any) {
+      logSupabaseError("Firestore error clearing users", error);
       res.json({ success: true, offline: true });
     }
   });
@@ -658,21 +535,17 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
     try {
       const { id } = req.params;
       inMemoryUsers.delete(id);
-      if (!isServerSupabaseConfigured) {
-        return res.json({ success: true, offline: true });
-      }
-      // Delete associated transactions first to prevent foreign key constraint violations
-      try {
-        await supabase.from("transactions").delete().eq("userId", id);
-      } catch (e) {
-        // ignore
-      }
-      const { error } = await supabase.from("users").delete().eq("id", id);
-      if (error) {
-        return res.json({ success: true, warning: error.message });
-      }
+      
+      // Delete associated transactions first
+      const snapshot = await db.collection("transactions").where("userId", "==", id).get();
+      const batch = db.batch();
+      snapshot.docs.forEach(doc => batch.delete(doc.ref));
+      await batch.commit();
+      
+      await db.collection("users").doc(id).delete();
       res.json({ success: true });
     } catch (error: any) {
+      logSupabaseError("Firestore error deleting user", error);
       res.json({ success: true, offline: true });
     }
   });
@@ -680,16 +553,11 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
   // Promotions
   app.get("/api/promotions", async (req, res) => {
     try {
-      if (!isServerSupabaseConfigured) return res.json(inMemoryPromotions);
-      const { data, error } = await supabase.from("promotions").select("*").order("createdAt", { ascending: false });
-      if (error) {
-        if (error.code === '42P01' || error.message?.includes("Could not find the table") || error.message?.includes("does not exist") || error.message?.includes("fetch failed") || error.message?.includes("ENOTFOUND")) {
-          return res.json(inMemoryPromotions);
-        }
-        return res.json(inMemoryPromotions);
-      }
-      res.json((data || []).map((p: any) => ({ ...p, active: !!p.active })));
+      const snapshot = await db.collection("promotions").orderBy("createdAt", "desc").get();
+      const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      res.json(data.map((p: any) => ({ ...p, active: !!p.active })));
     } catch (error: any) {
+      logSupabaseError("Firestore info fetching promotions", error);
       res.json(inMemoryPromotions);
     }
   });
@@ -702,15 +570,12 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
       if (idx >= 0) inMemoryPromotions[idx] = promoObj;
       else inMemoryPromotions.unshift(promoObj);
 
-      if (!isServerSupabaseConfigured) {
-        return res.json({ success: true, offline: true });
-      }
-      const { error } = await supabase.from("promotions").upsert(promoObj);
-      if (error) {
-        return res.json({ success: true, warning: error.message });
+      if (id) {
+        await db.collection("promotions").doc(id).set(promoObj, { merge: true });
       }
       res.json({ success: true });
     } catch (error: any) {
+      logSupabaseError("Firestore note saving promotion", error);
       res.json({ success: true, offline: true });
     }
   });
@@ -719,15 +584,11 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
     try {
       const idx = inMemoryPromotions.findIndex(p => p.id === req.params.id);
       if (idx >= 0) inMemoryPromotions.splice(idx, 1);
-      if (!isServerSupabaseConfigured) {
-        return res.json({ success: true, offline: true });
-      }
-      const { error } = await supabase.from("promotions").delete().eq("id", req.params.id);
-      if (error) {
-        return res.json({ success: true, warning: error.message });
-      }
+      
+      await db.collection("promotions").doc(req.params.id).delete();
       res.json({ success: true });
     } catch (error: any) {
+      logSupabaseError("Firestore error deleting promotion", error);
       res.json({ success: true, offline: true });
     }
   });
@@ -735,16 +596,11 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
   // Banners
   app.get("/api/banners", async (req, res) => {
     try {
-      if (!isServerSupabaseConfigured) return res.json(inMemoryBanners);
-      const { data, error } = await supabase.from("banners").select("*").order("createdAt", { ascending: false });
-      if (error) {
-        if (error.code === '42P01' || error.message?.includes("Could not find the table") || error.message?.includes("does not exist") || error.message?.includes("fetch failed") || error.message?.includes("ENOTFOUND")) {
-          return res.json(inMemoryBanners);
-        }
-        return res.json(inMemoryBanners);
-      }
-      res.json((data || []).map((b: any) => ({ ...b, active: !!b.active })));
+      const snapshot = await db.collection("banners").orderBy("createdAt", "desc").get();
+      const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      res.json(data.map((b: any) => ({ ...b, active: !!b.active })));
     } catch (error: any) {
+      logSupabaseError("Firestore info fetching banners", error);
       res.json(inMemoryBanners);
     }
   });
@@ -757,15 +613,12 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
       if (idx >= 0) inMemoryBanners[idx] = bannerObj;
       else inMemoryBanners.unshift(bannerObj);
 
-      if (!isServerSupabaseConfigured) {
-        return res.json({ success: true, offline: true });
-      }
-      const { error } = await supabase.from("banners").upsert(bannerObj);
-      if (error) {
-        return res.json({ success: true, warning: error.message });
+      if (id) {
+        await db.collection("banners").doc(id).set(bannerObj, { merge: true });
       }
       res.json({ success: true });
     } catch (error: any) {
+      logSupabaseError("Firestore note saving banner", error);
       res.json({ success: true, offline: true });
     }
   });
@@ -774,15 +627,11 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
     try {
       const idx = inMemoryBanners.findIndex(b => b.id === req.params.id);
       if (idx >= 0) inMemoryBanners.splice(idx, 1);
-      if (!isServerSupabaseConfigured) {
-        return res.json({ success: true, offline: true });
-      }
-      const { error } = await supabase.from("banners").delete().eq("id", req.params.id);
-      if (error) {
-        return res.json({ success: true, warning: error.message });
-      }
+      
+      await db.collection("banners").doc(req.params.id).delete();
       res.json({ success: true });
     } catch (error: any) {
+      logSupabaseError("Firestore error deleting banner", error);
       res.json({ success: true, offline: true });
     }
   });
@@ -849,11 +698,14 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
       if (!cSecret) {
         try {
-          const { data: settingsData } = await supabase.from("settings").select("data").eq("id", "global").maybeSingle();
-          if (settingsData && settingsData.data) {
-            const s = typeof settingsData.data === 'string' ? JSON.parse(settingsData.data) : settingsData.data;
-            if (s.pixupClientSecret) cSecret = s.pixupClientSecret.trim();
-            if (s.pixupClientId) cId = s.pixupClientId.trim();
+          const docSnap = await db.collection("settings").doc("global").get();
+          if (docSnap.exists) {
+            const settingsData = docSnap.data();
+            if (settingsData && settingsData.data) {
+              const s = typeof settingsData.data === 'string' ? JSON.parse(settingsData.data) : settingsData.data;
+              if (s.pixupClientSecret) cSecret = s.pixupClientSecret.trim();
+              if (s.pixupClientId) cId = s.pixupClientId.trim();
+            }
           }
         } catch (e) {
           // ignore
@@ -927,20 +779,23 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
         process.env.PIXUP_TOKEN || "";
       
       let settings: any = null;
-      if ((!clientId || !clientSecret) && !directToken && isServerSupabaseConfigured) {
+      if ((!clientId || !clientSecret) && !directToken) {
         try {
-          const { data: settingsData } = await supabase.from("settings").select("data").eq("id", "global").maybeSingle();
-          if (settingsData && settingsData.data) {
-            settings = typeof settingsData.data === 'string' ? JSON.parse(settingsData.data) : settingsData.data;
-            if (settings) {
-              if (!clientId) clientId = (settings.pixupClientId || "").trim();
-              if (!clientSecret) clientSecret = (settings.pixupClientSecret || "").trim();
-              if (settings.pixupPostbackUrl) postback_url = settings.pixupPostbackUrl.trim();
-              if (!directToken && settings.pixupToken) directToken = settings.pixupToken.trim();
+          const docSnap = await db.collection("settings").doc("global").get();
+          if (docSnap.exists) {
+            const settingsData = docSnap.data();
+            if (settingsData && settingsData.data) {
+              settings = typeof settingsData.data === 'string' ? JSON.parse(settingsData.data) : settingsData.data;
+              if (settings) {
+                if (!clientId) clientId = (settings.pixupClientId || "").trim();
+                if (!clientSecret) clientSecret = (settings.pixupClientSecret || "").trim();
+                if (settings.pixupPostbackUrl) postback_url = settings.pixupPostbackUrl.trim();
+                if (!directToken && settings.pixupToken) directToken = settings.pixupToken.trim();
+              }
             }
           }
         } catch (e) {
-          logSupabaseError("Não foi possível buscar configurações do Supabase", e);
+          logSupabaseError("Não foi possível buscar configurações do Firestore", e);
         }
       }
 
@@ -1075,28 +930,29 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
       };
 
       try {
-        if (isServerSupabaseConfigured) {
-          if (userId) {
-            await supabase.from("users").upsert({
+        if (userId) {
+          const existingUser = await db.collection("users").doc(userId).get();
+          if (!existingUser.exists) {
+            await db.collection("users").doc(userId).set({
               id: userId,
               name: payerName,
               email: payerEmail,
               role: "player"
-            }, { onConflict: "id", ignoreDuplicates: true });
+            }, { merge: true });
           }
-
-          await supabase.from("transactions").insert({
-            id: txId,
-            userId,
-            type: "deposit",
-            amount: Number(amount),
-            status: "pending",
-            date: new Date().toISOString(),
-            metadata
-          });
         }
+
+        await db.collection("transactions").doc(txId).set({
+          id: txId,
+          userId,
+          type: "deposit",
+          amount: Number(amount),
+          status: "pending",
+          date: new Date().toISOString(),
+          metadata
+        });
       } catch (txErr) {
-        logSupabaseError("Erro ao salvar transação pendente no Supabase", txErr);
+        logSupabaseError("Erro ao salvar transação pendente no Firestore", txErr);
       }
 
       res.json({
@@ -1137,15 +993,20 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
         status === "paid" ||
         status === "success";
 
-      if (isConfirmed && (externalId || pixupTxId) && isServerSupabaseConfigured) {
+      if (isConfirmed && (externalId || pixupTxId)) {
         try {
-          const { data: settingsData } = await supabase.from("settings").select("data").eq("id", "global").single();
-          const settings = settingsData && settingsData.data ? (typeof settingsData.data === 'string' ? JSON.parse(settingsData.data) : settingsData.data) : null;
+          const sSnap = await db.collection("settings").doc("global").get();
+          const sData = sSnap.exists ? sSnap.data() : null;
+          const settings = sData && sData.data ? (typeof sData.data === 'string' ? JSON.parse(sData.data) : sData.data) : null;
 
-          const { data: transactions } = await supabase.from("transactions").select("*").eq("status", "pending").eq("type", "deposit");
+          const snapshot = await db.collection("transactions")
+            .where("status", "==", "pending")
+            .get();
           
-          if (transactions) {
-            for (const tx of transactions) {
+          if (!snapshot.empty) {
+            for (const doc of snapshot.docs) {
+              const tx = { id: doc.id, ...doc.data() as any };
+              if (tx.type !== "deposit") continue;
               const metadata = tx.metadata ? (typeof tx.metadata === 'string' ? JSON.parse(tx.metadata) : tx.metadata) : {};
               const txPixupId = metadata?.pixupTransactionId || metadata?.mpPaymentId;
 
@@ -1153,28 +1014,30 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
                 (pixupTxId && txPixupId && String(txPixupId) === String(pixupTxId));
 
               if (isMatch) {
-                await supabase.from("transactions").update({ status: 'completed' }).eq("id", tx.id);
+                await doc.ref.update({ status: 'completed' });
                 
-                const { data: user } = await supabase.from("users").select("balance, phone, name, email, referredBy, referralCounted").eq("id", tx.userId).single();
-                if (user) {
+                const uSnap = await db.collection("users").doc(tx.userId).get();
+                if (uSnap.exists) {
+                  const user = uSnap.data() as any;
                   const bonus = metadata?.bonus || 0;
                   const totalAdd = Number(tx.amount) + Number(bonus);
-                  await supabase.from("users").update({ balance: (Number(user.balance) || 0) + totalAdd }).eq("id", tx.userId);
+                  await uSnap.ref.update({ balance: (Number(user.balance) || 0) + totalAdd });
                   
                   if (user.referredBy && !user.referralCounted) {
-                    const { data: referrer } = await supabase.from("users").select("id, referrals, unlockFirstWithdrawal").eq("id", user.referredBy).single();
-                    if (referrer) {
+                    const rSnap = await db.collection("users").doc(user.referredBy).get();
+                    if (rSnap.exists) {
+                      const referrer = rSnap.data() as any;
                       const newReferrals = (Number(referrer.referrals) || 0) + 1;
                       let unlockFirstWithdrawal = referrer.unlockFirstWithdrawal;
                       if (newReferrals >= (settings?.referralsForFirstWithdrawal || 3)) {
                         unlockFirstWithdrawal = true;
                       }
-                      await supabase.from("users").update({ referrals: newReferrals, unlockFirstWithdrawal }).eq("id", referrer.id);
-                      await supabase.from("users").update({ referralCounted: true }).eq("id", tx.userId);
+                      await rSnap.ref.update({ referrals: newReferrals, unlockFirstWithdrawal });
+                      await uSnap.ref.update({ referralCounted: true });
                     }
                   }
 
-                  // Send deposit email notification to lediotattoo@proton.me
+                  // Email notification
                   try {
                     await sendDepositNotificationEmail({
                       amount: tx.amount,
@@ -1189,12 +1052,11 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
                     console.warn("Erro ao enviar email de notificação:", emailErr);
                   }
 
-                  // Check high deposit alert threshold
+                  // Check high deposit alert
                   const alertThreshold = Number(settings?.adminDepositAlertThreshold || 100);
                   if (Number(tx.amount) >= alertThreshold) {
                     try {
-                      await supabase.from("notifications").insert({
-                        id: 'notif_' + Date.now() + Math.random().toString(36).substring(2, 7),
+                      await db.collection("notifications").add({
                         title: `🚨 Alerta: Depósito Alto PixUP (R$ ${Number(tx.amount).toFixed(2)})`,
                         message: `Depósito de R$ ${Number(tx.amount).toFixed(2)} confirmado via PixUP para ${user.name || user.email}.`,
                         type: 'success',
@@ -1230,11 +1092,14 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
       const { transactionId, amount, userPhone, userName, userEmail, bonus } = req.body || {};
 
       let settings = null;
-      if (isServerSupabaseConfigured) {
+      if (true) {
         try {
-          const { data: settingsData } = await supabase.from("settings").select("data").eq("id", "global").single();
-          if (settingsData && settingsData.data) {
-            settings = typeof settingsData.data === 'string' ? JSON.parse(settingsData.data) : settingsData.data;
+          const docSnap = await db.collection("settings").doc("global").get();
+          if (docSnap.exists) {
+            const settingsData = docSnap.data();
+            if (settingsData && settingsData.data) {
+              settings = typeof settingsData.data === 'string' ? JSON.parse(settingsData.data) : settingsData.data;
+            }
           }
         } catch (e) {
           logSupabaseError("Could not load settings in notification route", e);

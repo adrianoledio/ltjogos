@@ -973,7 +973,7 @@ export function TattooSlot() {
       <AnimatePresence>
         {!isGameLoaded && (
           <GameLoader 
-            backgroundImage="https://images.unsplash.com/photo-1598252571565-794637d7a2ee?q=80&w=800&auto=format&fit=crop" 
+            backgroundImage="/assets/aistudio/tattoo-slot_e8c40853.jpg" 
             gameName="Tattoo Slot" 
             onComplete={() => setIsGameLoaded(true)} 
           />

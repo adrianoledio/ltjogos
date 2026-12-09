@@ -1,7 +1,7 @@
+import { db as firestoreDb } from '../lib/firebase';
+import { collection, getDocs } from 'firebase/firestore';
 
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
-
-const calaveraInkCover = '/images/calavera_ink_cover_1784495373476.jpg';
+const calaveraInkCover = '/assets/aistudio/calavera-ink_b562260c.jpg';
 
 export type Role = 'user' | 'admin' | 'partner';
 
@@ -135,8 +135,8 @@ const DEFAULT_GAMES: GameConfig[] = [
     minBet: 0.5,
     maxBet: 100,
     rtp: 97,
-    thumbnail: '/file_00000000d26c820e81ee5d37374ccc1e.png',
-    bgPage: '/file_00000000d26c820e81ee5d37374ccc1e.png',
+    thumbnail: '/assets/aistudio/file_00000000618c820ebc9dc343f6bd10d6_68818ba1.png',
+    bgPage: '/assets/aistudio/file_00000000618c820ebc9dc343f6bd10d6_68818ba1.png',
     bgContainer: 'rgba(0,0,0,0.85)',
     bgMusic: '',
     category: 'slots',
@@ -149,7 +149,7 @@ const DEFAULT_GAMES: GameConfig[] = [
     minBet: 0.4,
     maxBet: 100,
     rtp: 96,
-    thumbnail: 'https://images.unsplash.com/photo-1542038784456-1ea8e935640e?q=80&w=800&auto=format&fit=crop',
+    thumbnail: '/assets/aistudio/wild-tattoo_9f45522e.jpg',
     bgPage: '',
     bgContainer: '',
     bgMusic: '',
@@ -177,8 +177,8 @@ const DEFAULT_GAMES: GameConfig[] = [
     minBet: 1,
     maxBet: 100,
     rtp: 95,
-    thumbnail: 'https://images.unsplash.com/photo-1605806616949-1e87b487bc2a?q=80&w=800&auto=format&fit=crop',
-    bgPage: 'https://images.unsplash.com/photo-1605806616949-1e87b487bc2a?q=80&w=1920&auto=format&fit=crop',
+    thumbnail: '/assets/aistudio/mystik-ink_eeb7e131.jpg',
+    bgPage: '/assets/aistudio/mystik-ink_eeb7e131.jpg',
     bgContainer: 'rgba(0,0,0,0.8)',
     bgMusic: '',
     category: 'slots',
@@ -191,7 +191,7 @@ const DEFAULT_GAMES: GameConfig[] = [
     minBet: 0.5,
     maxBet: 100,
     rtp: 97,
-    thumbnail: 'https://images.unsplash.com/photo-1590247813693-5541d1c609fd?q=80&w=800&auto=format&fit=crop',
+    thumbnail: '/assets/aistudio/tattoo-cash_4283aedb.jpg',
     bgPage: '',
     bgContainer: '',
     bgMusic: '',
@@ -205,7 +205,7 @@ const DEFAULT_GAMES: GameConfig[] = [
     minBet: 0.5,
     maxBet: 100,
     rtp: 98,
-    thumbnail: 'https://images.unsplash.com/photo-1598252571565-794637d7a2ee?q=80&w=800&auto=format&fit=crop',
+    thumbnail: '/assets/aistudio/tattoo-slot_e8c40853.jpg',
     bgPage: '',
     bgContainer: '',
     bgMusic: '',
@@ -218,7 +218,7 @@ const DEFAULT_GAMES: GameConfig[] = [
     minBet: 1,
     maxBet: 100,
     rtp: 97,
-    thumbnail: 'https://images.unsplash.com/photo-1606167668584-78701c57f13d?q=80&w=800&auto=format&fit=crop',
+    thumbnail: '/assets/aistudio/rouletta-ink_e50f2d75.jpg',
     bgPage: '',
     bgContainer: '',
     bgMusic: '',
@@ -231,7 +231,7 @@ const DEFAULT_GAMES: GameConfig[] = [
     minBet: 1.00,
     maxBet: 50.00,
     rtp: 96,
-    thumbnail: 'https://images.unsplash.com/photo-1560707854-fb9a10eea18b?q=80&w=800&auto=format&fit=crop',
+    thumbnail: '/assets/aistudio/ink-reveal_ba4135ef.jpg',
     bgPage: '',
     bgContainer: '',
     bgMusic: '',
@@ -244,7 +244,7 @@ const DEFAULT_GAMES: GameConfig[] = [
     minBet: 0.10,
     maxBet: 100.00,
     rtp: 98,
-    thumbnail: 'https://images.unsplash.com/photo-1578632767115-351597cf2477?q=80&w=800&auto=format&fit=crop',
+    thumbnail: '/assets/aistudio/Yakuza-Ink_6982285e.jpg',
     bgPage: '',
     bgContainer: '',
     bgMusic: '',
@@ -331,31 +331,6 @@ class LocalDB {
 
   // Users
   async getUsers(): Promise<User[]> {
-    if (isSupabaseConfigured) {
-      try {
-        const { data, error } = await supabase.from('users').select('*');
-        if (!error && Array.isArray(data) && data.length > 0) {
-          const cached = this.getStorageItem<User[]>('lt_users', []);
-          const cachedMap = new Map(cached.map(cu => [cu.id, cu]));
-          const formatted = data.map((u: any) => {
-            const localUser = cachedMap.get(u.id);
-            return {
-              ...u,
-              balance: Number(u.balance !== undefined && u.balance !== null ? u.balance : (localUser?.balance || 0)),
-              earnings: Number(u.earnings !== undefined && u.earnings !== null ? u.earnings : (localUser?.earnings || 0)),
-              unlockFirstWithdrawal: !!u.unlockFirstWithdrawal,
-              referralCounted: !!u.referralCounted,
-              lastLoginBonusDate: u.lastLoginBonusDate || localUser?.lastLoginBonusDate || undefined
-            };
-          });
-          this.setStorageItem('lt_users', formatted);
-          return formatted;
-        }
-      } catch (e) {
-        // quiet fallback to API/cache
-      }
-    }
-
     try {
       const res = await fetch('/api/users');
       if (res.ok) {
@@ -367,26 +342,47 @@ class LocalDB {
             const localUser = cachedMap.get(u.id);
             return {
               ...u,
-              balance: Number(u.balance !== undefined && u.balance !== null ? u.balance : (localUser?.balance || 0)),
-              earnings: Number(u.earnings !== undefined && u.earnings !== null ? u.earnings : (localUser?.earnings || 0)),
-              lastLoginBonusDate: u.lastLoginBonusDate || localUser?.lastLoginBonusDate || undefined
+              balance: Number(u.balance ?? localUser?.balance ?? 0),
+              earnings: Number(u.earnings ?? localUser?.earnings ?? 0),
+              unlockFirstWithdrawal: !!u.unlockFirstWithdrawal,
+              referralCounted: !!u.referralCounted,
+              lastLoginBonusDate: u.lastLoginBonusDate || localUser?.lastLoginBonusDate
             };
           });
           this.setStorageItem('lt_users', formatted);
-          const hasAdmin = formatted.some(u => 
-            u.email?.trim().toLowerCase() === 'tatuador.adrianoledio@gmail.com' || 
-            (u.phone && u.phone.replace(/\D/g, '') === '21982331392')
-          );
-          if (!hasAdmin) {
-            formatted.unshift(DEFAULT_ADMIN_USER);
-            this.setStorageItem('lt_users', formatted);
-          }
           return formatted;
         }
       }
     } catch (e) {
-      // Fallback to cache if network/API unavailable
+      console.warn("Could not fetch users from API, trying Firestore directly:", e);
     }
+
+    try {
+      const usersCol = collection(firestoreDb, 'users');
+      const snapshot = await getDocs(usersCol);
+      const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
+      
+      if (data.length > 0) {
+        const cached = this.getStorageItem<User[]>('lt_users', []);
+        const cachedMap = new Map(cached.map(cu => [cu.id, cu]));
+        const formatted = data.map((u: any) => {
+          const localUser = cachedMap.get(u.id);
+          return {
+            ...u,
+            balance: Number(u.balance ?? localUser?.balance ?? 0),
+            earnings: Number(u.earnings ?? localUser?.earnings ?? 0),
+            unlockFirstWithdrawal: !!u.unlockFirstWithdrawal,
+            referralCounted: !!u.referralCounted,
+            lastLoginBonusDate: u.lastLoginBonusDate || localUser?.lastLoginBonusDate
+          };
+        });
+        this.setStorageItem('lt_users', formatted);
+        return formatted;
+      }
+    } catch (e) {
+      console.warn("Could not fetch users from Firestore, using cache:", e);
+    }
+
     const current = this.getStorageItem<User[]>('lt_users', []);
     const hasAdmin = current.some(u => 
       u.email?.trim().toLowerCase() === 'tatuador.adrianoledio@gmail.com' || 
@@ -400,51 +396,11 @@ class LocalDB {
   }
 
   async getUser(id: string): Promise<User | undefined> {
-    // 1. First priority: Direct query to Supabase for this exact user
-    // Only attempt direct query if ID is a valid UUID
-    const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-    
-    if (isUUID && false) { // Disabled Supabase direct fetch
-      try {
-        console.log("Attempting direct Supabase fetch for user:", id);
-        const { data, error } = await supabase.from('users').select('*').eq('id', id).maybeSingle();
-        if (error) {
-           console.error("Supabase getUser error:", error);
-        }
-        if (!error && data) {
-          console.log("Direct Supabase fetch successful for user:", id, data);
-          const cached = this.getStorageItem<User[]>('lt_users', []);
-          const localUser = cached.find(cu => cu.id === id);
-          const formatted: User = {
-            ...localUser,
-            ...data,
-            balance: Number(data.balance !== undefined && data.balance !== null ? data.balance : (localUser?.balance || 0)),
-            earnings: Number(data.earnings !== undefined && data.earnings !== null ? data.earnings : (localUser?.earnings || 0)),
-            unlockFirstWithdrawal: !!data.unlockFirstWithdrawal,
-            referralCounted: !!data.referralCounted,
-            lastLoginBonusDate: data.lastLoginBonusDate || localUser?.lastLoginBonusDate || undefined
-          };
-
-          const idx = cached.findIndex(u => u.id === id);
-          if (idx !== -1) {
-            cached[idx] = formatted;
-          } else {
-            cached.push(formatted);
-          }
-          this.setStorageItem('lt_users', cached);
-          return formatted;
-        }
-      } catch (e) {
-        // quiet fallback
-      }
-    }
-
     const users = await this.getUsers();
     return users.find(u => u.id === id);
   }
 
   async updateUser(updatedUser: User) {
-    // Sync locally
     const users = this.getStorageItem<User[]>('lt_users', []);
     const index = users.findIndex(u => u.id === updatedUser.id);
     if (index !== -1) {
@@ -454,40 +410,6 @@ class LocalDB {
     }
     this.setStorageItem('lt_users', users);
 
-    // Direct Supabase update if configured
-    if (isSupabaseConfigured) {
-      try {
-        const payload: any = { ...updatedUser };
-        // Remove client-only fields not present in Supabase users table schema
-        delete payload.level;
-        delete payload.betVolume;
-        delete payload.lastLoginBonusDate;
-
-        let { error } = await supabase.from('users').upsert(payload);
-        if (error) {
-          // If schema is missing phone, referral or extra columns, fallback to basic core columns
-          const minimal = {
-            id: updatedUser.id,
-            name: updatedUser.name,
-            email: updatedUser.email,
-            password: updatedUser.password || '',
-            role: updatedUser.role,
-            balance: updatedUser.balance,
-            earnings: updatedUser.earnings,
-            createdAt: updatedUser.createdAt,
-            dailyPrizeTotal: updatedUser.dailyPrizeTotal || 0,
-            lastPrizeDate: updatedUser.lastPrizeDate || null,
-            referrals: updatedUser.referrals || 0,
-            referralCode: updatedUser.referralCode || null
-          };
-          await supabase.from('users').upsert(minimal);
-        }
-      } catch (e) {
-        // quiet
-      }
-    }
-
-    // Await API update to guarantee Supabase persistence
     try {
       await fetch('/api/users', {
         method: 'POST',
@@ -500,56 +422,19 @@ class LocalDB {
   }
 
   async deleteUser(userId: string) {
-    // Sync locally
     const users = this.getStorageItem<User[]>('lt_users', []);
     const filtered = users.filter(u => u.id !== userId);
     this.setStorageItem('lt_users', filtered);
 
-    // Attempt API deletion first (preferred as it runs with server-side privileges)
     try {
-      const res = await fetch(`/api/users/${userId}`, { method: 'DELETE' });
-      if (!res.ok) {
-        console.error("API delete failed with status:", res.status);
-      }
+      await fetch(`/api/users/${userId}`, { method: 'DELETE' });
     } catch (e) {
       console.error("API delete failed:", e);
-    }
-
-    // Keep direct Supabase call as fallback, but add logging
-    if (isSupabaseConfigured) {
-      try {
-        const { error: tError } = await supabase.from('transactions').delete().eq('userId', userId);
-        if (tError) console.error("Transactions delete error:", tError);
-        const { error: uError } = await supabase.from('users').delete().eq('id', userId);
-        if (uError) console.error("User delete error:", uError);
-      } catch (e) {
-        console.error("Supabase direct delete failed:", e);
-      }
-    }
-
-    try {
-      await fetch(`/api/users/${userId}`, {
-        method: 'DELETE'
-      });
-    } catch (e: any) {
-      console.warn("Could not sync user deletion to API:", e);
     }
   }
 
   // Transactions
   async getTransactions(): Promise<Transaction[]> {
-    if (isSupabaseConfigured) {
-      try {
-        const { data, error } = await supabase.from('transactions').select('*');
-        if (!error && Array.isArray(data)) {
-          this.setStorageItem('lt_transactions', data);
-          return data;
-        }
-      } catch (e) {
-        console.warn("Could not fetch transactions from direct Supabase client:", e);
-      }
-    }
-
     try {
       const res = await fetch('/api/transactions');
       if (res.ok) {
@@ -573,22 +458,10 @@ class LocalDB {
       date: new Date().toISOString(),
     };
 
-    // Sync locally first
     const transactions = this.getStorageItem<Transaction[]>('lt_transactions', []);
     transactions.push(newTx);
     this.setStorageItem('lt_transactions', transactions);
 
-    // Direct Supabase insert ALWAYS
-    if (isSupabaseConfigured) {
-      try {
-        const { error } = await supabase.from('transactions').upsert(newTx);
-        if (error) console.error("Direct Supabase transaction insert error:", error);
-      } catch (err) {
-        console.error("Direct Supabase transaction insert failed:", err);
-      }
-    }
-
-    // Sync to API
     try {
       await fetch('/api/transactions', {
         method: 'POST',
@@ -603,7 +476,6 @@ class LocalDB {
   }
 
   async updateTransaction(tx: Transaction) {
-    // Sync locally first
     const transactions = this.getStorageItem<Transaction[]>('lt_transactions', []);
     const index = transactions.findIndex(t => t.id === tx.id);
     if (index !== -1) {
@@ -611,17 +483,6 @@ class LocalDB {
       this.setStorageItem('lt_transactions', transactions);
     }
 
-    // Direct Supabase update ALWAYS
-    if (isSupabaseConfigured) {
-      try {
-        const { error } = await supabase.from('transactions').upsert(tx);
-        if (error) console.error("Direct Supabase transaction update error:", error);
-      } catch (err) {
-        console.error("Direct Supabase transaction update failed:", err);
-      }
-    }
-
-    // Sync to API
     try {
       await fetch('/api/transactions', {
         method: 'POST',
@@ -635,20 +496,6 @@ class LocalDB {
 
   // Games
   async getGames(): Promise<GameConfig[]> {
-    if (isSupabaseConfigured) {
-      try {
-        const { data, error } = await supabase.from('games').select('*');
-        if (!error && Array.isArray(data) && data.length > 0) {
-          const filtered = data
-            .map((g: any) => ({ ...g, active: !!g.active, featured: !!g.featured }));
-          this.setStorageItem('lt_games', filtered);
-          return filtered;
-        }
-      } catch (e) {
-        // quiet fallback
-      }
-    }
-
     try {
       const res = await fetch('/api/games');
       if (res.ok) {
@@ -660,7 +507,6 @@ class LocalDB {
         }
       }
     } catch (e) {
-      // Fallback
     }
     const cached = this.getStorageItem<GameConfig[]>('lt_games', []);
     const initialList = cached.length > 0 ? cached : DEFAULT_GAMES;
@@ -673,7 +519,6 @@ class LocalDB {
   }
 
   async updateGame(updatedGame: GameConfig) {
-    // Sync locally
     const games = this.getStorageItem<GameConfig[]>('lt_games', []);
     const index = games.findIndex(g => g.id === updatedGame.id);
     if (index !== -1) {
@@ -683,18 +528,6 @@ class LocalDB {
     }
     this.setStorageItem('lt_games', games);
 
-    // Direct Supabase update if configured
-    if (isSupabaseConfigured) {
-      try {
-        const payload: any = { ...updatedGame };
-        delete payload.featured;
-        await supabase.from('games').upsert(payload);
-      } catch (err) {
-        // quiet
-      }
-    }
-
-    // Await API update
     try {
       await fetch('/api/games', {
         method: 'POST',
@@ -714,33 +547,16 @@ class LocalDB {
   async getSettings(): Promise<SystemSettings> {
     let settingsData: SystemSettings | null = null;
 
-    if (isSupabaseConfigured) {
-      try {
-        const { data, error } = await supabase.from('settings').select('*').eq('id', 'global').maybeSingle();
-        if (!error && data && data.data) {
-          settingsData = typeof data.data === 'string' ? JSON.parse(data.data) : data.data;
-          if (settingsData) {
-            this.setStorageItem('lt_settings', settingsData);
-          }
+    try {
+      const res = await fetch('/api/settings');
+      if (res.ok) {
+        const data = await res.json();
+        if (data && typeof data === 'object') {
+          settingsData = data;
+          this.setStorageItem('lt_settings', data);
         }
-      } catch (e) {
-        // quiet fallback
       }
-    }
-
-    if (!settingsData) {
-      try {
-        const res = await fetch('/api/settings');
-        if (res.ok) {
-          const data = await res.json();
-          if (data && typeof data === 'object') {
-            settingsData = data;
-            this.setStorageItem('lt_settings', data);
-          }
-        }
-      } catch (e) {
-        // Fallback
-      }
+    } catch (e) {
     }
 
     if (!settingsData) {
@@ -782,15 +598,6 @@ class LocalDB {
     }
     this.setStorageItem('lt_settings', settings);
 
-    if (isSupabaseConfigured) {
-      try {
-        await supabase.from('settings').upsert({ id: 'global', data: settings });
-      } catch (err) {
-        // quiet
-      }
-    }
-
-    // Await API update
     try {
       await fetch('/api/settings', {
         method: 'POST',
@@ -804,18 +611,6 @@ class LocalDB {
 
   // Notifications
   async getNotifications(): Promise<Notification[]> {
-    if (isSupabaseConfigured) {
-      try {
-        const { data, error } = await supabase.from('notifications').select('*').order('createdAt', { ascending: false });
-        if (!error && Array.isArray(data)) {
-          this.setStorageItem('lt_notifications', data);
-          return data;
-        }
-      } catch (e) {
-        // quiet fallback
-      }
-    }
-
     try {
       const res = await fetch('/api/notifications');
       if (res.ok) {
@@ -838,20 +633,10 @@ class LocalDB {
       createdAt: new Date().toISOString(),
     };
 
-    // Sync locally
     const notifications = this.getStorageItem<Notification[]>('lt_notifications', []);
     notifications.push(newNotification);
     this.setStorageItem('lt_notifications', notifications);
 
-    if (isSupabaseConfigured) {
-      try {
-        await supabase.from('notifications').upsert(newNotification);
-      } catch (e) {
-        // quiet
-      }
-    }
-
-    // Sync to API
     try {
       await fetch('/api/notifications', {
         method: 'POST',
@@ -866,20 +651,10 @@ class LocalDB {
   }
 
   async deleteNotification(id: string) {
-    // Sync locally
     const notifications = this.getStorageItem<Notification[]>('lt_notifications', []);
     const filtered = notifications.filter(n => n.id !== id);
     this.setStorageItem('lt_notifications', filtered);
 
-    if (isSupabaseConfigured) {
-      try {
-        await supabase.from('notifications').delete().eq('id', id);
-      } catch (e) {
-        // quiet
-      }
-    }
-
-    // Sync to API
     try {
       await fetch(`/api/notifications/${id}`, {
         method: 'DELETE'
@@ -891,19 +666,6 @@ class LocalDB {
 
   // Promotions
   async getPromotions(): Promise<Promotion[]> {
-    if (isSupabaseConfigured) {
-      try {
-        const { data, error } = await supabase.from('promotions').select('*');
-        if (!error && Array.isArray(data)) {
-          const list = data.map((p: any) => ({ ...p, active: !!p.active }));
-          this.setStorageItem('lt_promotions', list);
-          return list;
-        }
-      } catch (e) {
-        // quiet fallback
-      }
-    }
-
     try {
       const res = await fetch('/api/promotions');
       if (res.ok) {
@@ -926,20 +688,10 @@ class LocalDB {
       createdAt: new Date().toISOString(),
     };
 
-    // Sync locally
     const promotions = this.getStorageItem<Promotion[]>('lt_promotions', []);
     promotions.push(newPromotion);
     this.setStorageItem('lt_promotions', promotions);
 
-    if (isSupabaseConfigured) {
-      try {
-        await supabase.from('promotions').upsert(newPromotion);
-      } catch (e) {
-        // quiet
-      }
-    }
-
-    // Sync to API
     try {
       await fetch('/api/promotions', {
         method: 'POST',
@@ -954,20 +706,10 @@ class LocalDB {
   }
 
   async deletePromotion(id: string) {
-    // Sync locally
     const promotions = this.getStorageItem<Promotion[]>('lt_promotions', []);
     const filtered = promotions.filter(p => p.id !== id);
     this.setStorageItem('lt_promotions', filtered);
 
-    if (isSupabaseConfigured) {
-      try {
-        await supabase.from('promotions').delete().eq('id', id);
-      } catch (e) {
-        // quiet
-      }
-    }
-
-    // Sync to API
     try {
       await fetch(`/api/promotions/${id}`, {
         method: 'DELETE'
@@ -979,19 +721,6 @@ class LocalDB {
 
   // Banners
   async getBanners(): Promise<Banner[]> {
-    if (isSupabaseConfigured) {
-      try {
-        const { data, error } = await supabase.from('banners').select('*');
-        if (!error && Array.isArray(data)) {
-          const list = data.map((b: any) => ({ ...b, active: !!b.active }));
-          this.setStorageItem('lt_banners', list);
-          return list;
-        }
-      } catch (e) {
-        // quiet fallback
-      }
-    }
-
     try {
       const res = await fetch('/api/banners');
       if (res.ok) {
@@ -1014,20 +743,10 @@ class LocalDB {
       createdAt: new Date().toISOString(),
     };
 
-    // Sync locally
     const banners = this.getStorageItem<Banner[]>('lt_banners', []);
     banners.push(newBanner);
     this.setStorageItem('lt_banners', banners);
 
-    if (isSupabaseConfigured) {
-      try {
-        await supabase.from('banners').upsert(newBanner);
-      } catch (e) {
-        // quiet
-      }
-    }
-
-    // Sync to API
     try {
       await fetch('/api/banners', {
         method: 'POST',
@@ -1042,20 +761,10 @@ class LocalDB {
   }
 
   async deleteBanner(id: string) {
-    // Sync locally
     const banners = this.getStorageItem<Banner[]>('lt_banners', []);
     const filtered = banners.filter(b => b.id !== id);
     this.setStorageItem('lt_banners', filtered);
 
-    if (isSupabaseConfigured) {
-      try {
-        await supabase.from('banners').delete().eq('id', id);
-      } catch (e) {
-        // quiet
-      }
-    }
-
-    // Sync to API
     try {
       await fetch(`/api/banners/${id}`, {
         method: 'DELETE'
@@ -1067,7 +776,6 @@ class LocalDB {
 
   // Init Admin & Defaults
   async init() {
-    // Ensure default master admin exists
     const currentUsers = this.getStorageItem<User[]>('lt_users', []);
     const hasAdmin = currentUsers.some(u => 
       u.email?.trim().toLowerCase() === 'tatuador.adrianoledio@gmail.com' || 
@@ -1098,7 +806,6 @@ class LocalDB {
       if (!settings.gamePrizes) {
         settings.gamePrizes = [...DEFAULT_SETTINGS.gamePrizes];
       }
-      // Settings prize tiers shouldn't be restrictive anyway, but removed the hard filter
       const hasRoletas = settings.gamePrizes.some(gp => gp?.gameId === 'roletas');
       if (!hasRoletas) {
         const roletasDefault = DEFAULT_SETTINGS.gamePrizes.find(gp => gp.gameId === 'roletas');
@@ -1111,10 +818,8 @@ class LocalDB {
   }
 
   async resetFinancialData(): Promise<void> {
-    // 1. Clear local memory and localStorage transactions
     this.setStorageItem('lt_transactions', []);
 
-    // 2. Reset user balances and earnings to zero, keeping accounts intact
     const currentUsers = this.getStorageItem<User[]>('lt_users', []);
     const updatedUsers = currentUsers.map(u => ({
       ...u,
@@ -1126,39 +831,12 @@ class LocalDB {
     }));
     this.setStorageItem('lt_users', updatedUsers);
 
-    // 3. Reset settings platformDailyPrizeTotal
     const settings = this.getStorageItem<SystemSettings | null>('lt_settings', null);
     if (settings) {
       settings.platformDailyPrizeTotal = 0;
       this.setStorageItem('lt_settings', settings);
     }
 
-    // 4. Update Supabase transactions and users
-    if (isSupabaseConfigured) {
-      try {
-        await supabase.from('transactions').delete().neq('id', 'none');
-      } catch (e) {
-        console.warn("Direct Supabase clear transactions error:", e);
-      }
-
-      try {
-        const { data: dbUsers } = await supabase.from('users').select('id');
-        if (dbUsers && dbUsers.length > 0) {
-          for (const u of dbUsers) {
-            await supabase.from('users').update({
-              balance: 0,
-              earnings: 0,
-              dailyPrizeTotal: 0,
-              withdrawalsCount: 0
-            }).eq('id', u.id);
-          }
-        }
-      } catch (e) {
-        console.warn("Direct Supabase reset users error:", e);
-      }
-    }
-
-    // 5. Call backend API endpoint to ensure server and database are in sync
     try {
       await fetch('/api/admin/reset-financial-data', {
         method: 'POST',
