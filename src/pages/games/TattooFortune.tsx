@@ -491,7 +491,8 @@ export function TattooFortune() {
   return (
     <GameBackgroundStage
       salonBg={gameConfig?.bgPage}
-      fallbackSalonBg="/assets/aistudio/file_00000000618c820ebc9dc343f6bd10d6_68818ba1.png"
+      fallbackSalonBg="/assets/aistudio/tattoo_fortune_bg_a1169856.jfif"
+      salonScrimClass="bg-black/25"
       machineBg={gameConfig?.bgContainer}
       machineBaseClass="bg-[#06030e]"
       machineScrimClass="bg-black/70"

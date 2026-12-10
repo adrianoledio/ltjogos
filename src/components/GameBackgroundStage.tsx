@@ -72,7 +72,7 @@ export const GameBackgroundStage: React.FC<GameBackgroundStageProps> = ({
       {/* CAMADA 1: Imagem de Fundo do Salão (Página Externa) */}
       {resolvedSalonImage ? (
         <div
-          className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat pointer-events-none"
+          className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat blur-md scale-105 pointer-events-none"
           style={{ backgroundImage: `url("${resolvedSalonImage}")` }}
         />
       ) : (

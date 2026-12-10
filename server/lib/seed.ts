@@ -76,7 +76,7 @@ const DEFAULT_GAMES = [
     maxBet: 100,
     rtp: 97,
     thumbnail: '/assets/aistudio/file_00000000618c820ebc9dc343f6bd10d6_68818ba1.png',
-    bgPage: '/assets/aistudio/file_00000000618c820ebc9dc343f6bd10d6_68818ba1.png',
+    bgPage: '/assets/aistudio/tattoo_fortune_bg_a1169856.jfif',
     bgContainer: 'rgba(0,0,0,0.85)',
     bgMusic: '',
     category: 'slots',
@@ -104,7 +104,7 @@ const DEFAULT_GAMES = [
     maxBet: 100,
     rtp: 98,
     thumbnail: '/assets/aistudio/calavera-ink_b562260c.jpg',
-    bgPage: '',
+    bgPage: '/assets/aistudio/Estudio_Calavera_Ink_67d6d0c1.png',
     bgContainer: '',
     bgMusic: '',
     category: 'slots',
@@ -244,7 +244,11 @@ export async function seedDatabase() {
           const currentThumb = String(data.thumbnail || '');
           const isPlaceholderThumb = !currentThumb || OLD_PLACEHOLDER_PATTERNS.some(p => currentThumb.includes(p));
           const currentBgPage = String(data.bgPage || '');
-          const isPlaceholderBgPage = OLD_PLACEHOLDER_PATTERNS.some(p => currentBgPage.includes(p));
+          const isPlaceholderBgPage =
+            OLD_PLACEHOLDER_PATTERNS.some(p => currentBgPage.includes(p)) ||
+            (game.id === 'tattoo-fortune' &&
+              (!currentBgPage || currentBgPage === '/assets/aistudio/file_00000000618c820ebc9dc343f6bd10d6_68818ba1.png')) ||
+            (game.id === 'calavera-ink' && !currentBgPage);
           if (isPlaceholderThumb || (game.bgPage && isPlaceholderBgPage)) {
             const updates: Record<string, any> = {};
             if (isPlaceholderThumb) updates.thumbnail = game.thumbnail;

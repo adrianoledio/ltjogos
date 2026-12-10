@@ -140,7 +140,7 @@ const DEFAULT_GAMES: GameConfig[] = [
     maxBet: 100,
     rtp: 97,
     thumbnail: '/assets/aistudio/file_00000000618c820ebc9dc343f6bd10d6_68818ba1.png',
-    bgPage: '/assets/aistudio/file_00000000618c820ebc9dc343f6bd10d6_68818ba1.png',
+    bgPage: '/assets/aistudio/tattoo_fortune_bg_a1169856.jfif',
     bgContainer: 'rgba(0,0,0,0.85)',
     bgMusic: '',
     category: 'slots',
@@ -168,7 +168,7 @@ const DEFAULT_GAMES: GameConfig[] = [
     maxBet: 100,
     rtp: 98,
     thumbnail: calaveraInkCover,
-    bgPage: '',
+    bgPage: '/assets/aistudio/Estudio_Calavera_Ink_67d6d0c1.png',
     bgContainer: '',
     bgMusic: '',
     category: 'slots',
@@ -799,7 +799,14 @@ class LocalDB {
     currentGames.forEach(cg => {
       const idx = mergedGames.findIndex(g => g.id === cg.id);
       if (idx !== -1) {
-        mergedGames[idx] = cg;
+        const migrated =
+          cg.id === 'tattoo-fortune' &&
+          (!cg.bgPage || cg.bgPage === '/assets/aistudio/file_00000000618c820ebc9dc343f6bd10d6_68818ba1.png')
+            ? { ...cg, bgPage: '/assets/aistudio/tattoo_fortune_bg_a1169856.jfif' }
+            : cg.id === 'calavera-ink' && !cg.bgPage
+              ? { ...cg, bgPage: '/assets/aistudio/Estudio_Calavera_Ink_67d6d0c1.png' }
+              : cg;
+        mergedGames[idx] = migrated;
       } else {
         mergedGames.push(cg);
       }
