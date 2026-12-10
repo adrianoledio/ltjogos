@@ -17,8 +17,13 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const userRef = React.useRef<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [dailyBonusPopup, setDailyBonusPopup] = useState<{ isOpen: boolean; amount: number }>({ isOpen: false, amount: 0 });
+
+  React.useEffect(() => {
+    userRef.current = user;
+  }, [user]);
 
   const checkDailyLoginBonus = async (u: User) => {
     const today = new Date().toISOString().split('T')[0];
@@ -26,21 +31,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     try {
       const txs = await db.getTransactions();
-      const hasDeposited = txs.some(t => t.userId === u.id && t.type === 'deposit');
+      const hasDeposited = txs.some(t => t.userId === u.id && t.type === 'deposit' && !t.metadata?.isBonus);
 
       if (hasDeposited) {
         const randomCents = Math.floor(Math.random() * 91) + 10; // 0.10 to 1.00
         const bonusAmount = randomCents / 100;
-        u.balance += bonusAmount;
+        u.balance = Number(u.balance || 0) + bonusAmount;
         u.lastLoginBonusDate = today;
         await db.updateUser(u);
 
         await db.addTransaction({
           userId: u.id,
           amount: bonusAmount,
-          type: 'win',
+          type: 'deposit',
           status: 'completed',
-          metadata: { note: 'Bônus de Login Diário' }
+          metadata: { note: 'Bônus de Login Diário', isBonus: true }
         });
 
         setDailyBonusPopup({ isOpen: true, amount: bonusAmount });
@@ -83,6 +88,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
           
           await checkDailyLoginBonus(found);
+          userRef.current = found;
           setUser(found);
         }
       }
@@ -91,12 +97,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     initAuth();
   }, []);
 
-  // Periodic and on-focus background sync with Supabase
+  // Periodic and on-focus background sync with backend
   useEffect(() => {
     if (!user?.id) return;
 
     let isMounted = true;
-    const syncWithSupabase = async () => {
+    const syncWithBackend = async () => {
       try {
         const response = await fetch(`/api/users/${user.id}`);
         const fresh = await response.json();
@@ -108,6 +114,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             fresh.role !== user.role ||
             fresh.referrals !== user.referrals
           ) {
+            userRef.current = fresh;
             setUser(fresh);
           }
         }
@@ -116,8 +123,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
-    const interval = setInterval(syncWithSupabase, 6000);
-    const onFocus = () => syncWithSupabase();
+    const interval = setInterval(syncWithBackend, 6000);
+    const onFocus = () => syncWithBackend();
     window.addEventListener('focus', onFocus);
 
     return () => {
@@ -204,6 +211,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
       await checkDailyLoginBonus(found);
+      userRef.current = found;
       setUser(found);
       localStorage.setItem('lt_active_user', found.id);
       return true;
@@ -294,6 +302,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     try {
       await db.updateUser(newUser);
+      userRef.current = newUser;
       setUser(newUser);
       localStorage.setItem('lt_active_user', newUser.id);
       return true;
@@ -304,37 +313,55 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = () => {
+    userRef.current = null;
     setUser(null);
     localStorage.removeItem('lt_active_user');
   };
 
   const updateBalance = async (amount: number, type: 'deposit' | 'withdraw' | 'bet' | 'win', gameId?: string, metadata?: any) => {
-    if (!user) return;
+    const currentUser = userRef.current || user;
+    if (!currentUser) return;
     
-    let updatedUser = { ...user };
+    const updatedUser: User = {
+      ...currentUser,
+      balance: Number(currentUser.balance || 0),
+      earnings: Number(currentUser.earnings || 0),
+      betVolume: Number(currentUser.betVolume || 0),
+      level: Number(currentUser.level || 1),
+    };
     
     if (type === 'deposit') {
-      updatedUser.balance += amount;
+      // Deposits & bonuses go strictly to play balance
+      updatedUser.balance = Math.max(0, updatedUser.balance + amount);
     } else if (type === 'bet') {
-      updatedUser.balance += amount; // amount is negative
-      updatedUser.betVolume += Math.abs(amount);
-      
-      // Basic Leveling Logic
-      const newLevel = updatedUser.betVolume > 10000 ? 5 : updatedUser.betVolume > 5000 ? 4 : updatedUser.betVolume > 2500 ? 3 : updatedUser.betVolume > 1000 ? 2 : 1;
-      if (newLevel !== updatedUser.level) {
-        updatedUser.level = newLevel;
+      if (metadata?.deductFrom === 'earnings') {
+        // Reversing a round's double-or-nothing prize from cumulative earnings
+        updatedUser.earnings = Math.max(0, updatedUser.earnings + amount);
+      } else {
+        // Bets deduct strictly from play balance
+        updatedUser.balance = Math.max(0, updatedUser.balance + amount); // amount is negative
+        updatedUser.betVolume += Math.abs(amount);
+        
+        // Basic Leveling Logic
+        const newLevel = updatedUser.betVolume > 10000 ? 5 : updatedUser.betVolume > 5000 ? 4 : updatedUser.betVolume > 2500 ? 3 : updatedUser.betVolume > 1000 ? 2 : 1;
+        if (newLevel !== updatedUser.level) {
+          updatedUser.level = newLevel;
+        }
       }
     } else if (type === 'win') {
-      updatedUser.balance += amount; // amount is positive
+      // Game wins accumulate exclusively in earnings for redemption (never play balance)
+      updatedUser.earnings = Math.max(0, updatedUser.earnings + amount);
     } else if (type === 'withdraw') {
-      updatedUser.balance -= amount; // amount is positive
+      // Withdrawals deduct exclusively from cumulative earnings
+      updatedUser.earnings = Math.max(0, updatedUser.earnings - Math.abs(amount));
     }
     
-    await db.updateUser(updatedUser);
+    userRef.current = updatedUser;
     setUser(updatedUser);
+    await db.updateUser(updatedUser);
 
     await db.addTransaction({
-      userId: user.id,
+      userId: currentUser.id,
       amount: Math.abs(amount),
       type,
       status: 'completed',
@@ -344,9 +371,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const refreshUser = async () => {
-    if (user) {
-      const found = await db.getUser(user.id);
+    const currentUser = userRef.current || user;
+    if (currentUser) {
+      const found = await db.getUser(currentUser.id);
       if (found) {
+        userRef.current = found;
         setUser(found);
       }
     }

@@ -69,15 +69,24 @@ export function Topbar() {
               <Link 
                 to="/app/wallet"
                 id="deposit-button"
-                className="flex items-center gap-2 bg-surface-card border border-border-rgba pl-3 pr-1 py-1 rounded-2xl hover:border-brand-primary/30 transition-all group"
+                className="flex items-center gap-2 bg-surface-card border border-border-rgba pl-2.5 pr-1 py-1 rounded-2xl hover:border-brand-primary/30 transition-all group"
               >
-                <div className="flex flex-col items-end leading-none mr-1">
-                  <span className="text-[8px] text-text-muted opacity-80 font-bold uppercase tracking-widest">Saldo</span>
-                  <span className="font-display font-bold text-sm text-brand-primary group-hover:text-text-main transition-colors">
-                    R$ {user.balance.toFixed(2)}
-                  </span>
+                <div className="flex items-center gap-2 mr-0.5">
+                  <div className="flex flex-col items-end leading-none">
+                    <span className="text-[7px] text-text-muted opacity-80 font-bold uppercase tracking-wider">Saldo</span>
+                    <span className="font-display font-bold text-[11px] sm:text-xs text-brand-primary tabular-nums group-hover:text-text-main transition-colors">
+                      R$ {Number(user.balance || 0).toFixed(2)}
+                    </span>
+                  </div>
+                  <div className="w-px h-5 bg-border-rgba" />
+                  <div className="flex flex-col items-end leading-none">
+                    <span className="text-[7px] text-emerald-400/90 font-bold uppercase tracking-wider">Ganhos</span>
+                    <span className="font-display font-bold text-[11px] sm:text-xs text-emerald-400 tabular-nums transition-colors">
+                      R$ {Number(user.earnings || 0).toFixed(2)}
+                    </span>
+                  </div>
                 </div>
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-black shadow-lg shadow-brand-primary/20">
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-black shadow-lg shadow-brand-primary/20 shrink-0">
                   <Wallet size={14} />
                 </div>
               </Link>
@@ -140,21 +149,24 @@ export function Topbar() {
                       </div>
                     </div>
 
-                    {/* Balance box */}
-                    <div className="p-3 rounded-xl bg-gradient-to-r from-brand-primary/10 to-brand-secondary/5 border border-border-rgba flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Coins size={14} className="text-brand-primary" />
-                        <div>
-                          <p className="text-[8px] text-text-muted uppercase font-black tracking-widest leading-none">Saldo Disponível</p>
-                          <p className="text-xs font-black text-text-main mt-0.5">R$ {user.balance.toFixed(2)}</p>
+                    {/* Balance & Earnings boxes */}
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="p-2.5 rounded-xl bg-gradient-to-r from-brand-primary/10 to-brand-secondary/5 border border-border-rgba">
+                          <p className="text-[8px] text-text-muted uppercase font-black tracking-wider leading-none">Saldo p/ Jogar</p>
+                          <p className="text-xs font-black text-brand-primary tabular-nums mt-1">R$ {Number(user.balance || 0).toFixed(2)}</p>
+                        </div>
+                        <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                          <p className="text-[8px] text-emerald-400 uppercase font-black tracking-wider leading-none">Ganhos (Resgate)</p>
+                          <p className="text-xs font-black text-emerald-400 tabular-nums mt-1">R$ {Number(user.earnings || 0).toFixed(2)}</p>
                         </div>
                       </div>
                       <Link 
                         to="/app/wallet"
                         onClick={closeMenu}
-                        className="px-2.5 py-1 rounded-lg bg-brand-primary hover:bg-brand-primary/80 text-[10px] text-black font-black uppercase tracking-wider transition-all"
+                        className="block w-full py-1.5 text-center rounded-lg bg-brand-primary hover:bg-brand-primary/80 text-[10px] text-black font-black uppercase tracking-wider transition-all"
                       >
-                        Depositar
+                        Depositar / Resgatar
                       </Link>
                     </div>
                   </div>

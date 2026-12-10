@@ -77,7 +77,7 @@ export function Wallet() {
   const minWithdrawal = settings?.minWithdrawal || 60;
   const referralsRequired = settings?.referralsForFirstWithdrawal || 3;
 
-  const canWithdraw = (user?.balance || 0) >= minWithdrawal && (user?.referrals || 0) >= referralsRequired;
+  const canWithdraw = (user?.earnings || 0) >= minWithdrawal && (user?.referrals || 0) >= referralsRequired;
 
   const handleWithdrawClick = () => {
     if (!canWithdraw) {
@@ -275,14 +275,15 @@ export function Wallet() {
   const handleWithdraw = async (e: React.FormEvent) => {
     e.preventDefault();
     const val = parseFloat(amount);
+    const currentEarnings = Number(user?.earnings || 0);
     
-    if (val < minWithdrawal) {
+    if (isNaN(val) || val < minWithdrawal) {
       toast.warning(`O valor mínimo para resgate é R$ ${minWithdrawal.toFixed(2)}.`);
       return;
     }
     
-    if (val > (user?.balance || 0)) {
-      toast.error('Saldo disponível insuficiente.');
+    if (val > currentEarnings) {
+      toast.error('Ganhos acumulados insuficientes para este resgate.');
       return;
     }
 
@@ -292,10 +293,10 @@ export function Wallet() {
       return;
     }
 
-    // Process withdrawal
+    // Process withdrawal exclusively from cumulative earnings
     const updatedUser = { 
       ...user, 
-      balance: user.balance - val,
+      earnings: Math.max(0, currentEarnings - val),
       withdrawalsCount: (user.withdrawalsCount || 0) + 1,
     };
     
@@ -306,13 +307,15 @@ export function Wallet() {
       amount: val,
       type: 'withdraw',
       status: 'pending',
+      metadata: { contact: pixKey.trim(), source: 'earnings' },
     });
     
     if (refreshUser) {
       await refreshUser();
     }
     
-    setTransactions(await db.getTransactions());
+    const allTxs = await db.getTransactions();
+    setTransactions(allTxs.filter((tx) => tx.userId === user.id));
     setAmount('');
     setPixKey('');
     toast.success(`Solicitação de resgate de R$ ${val.toFixed(2)} enviada! Aguarde a aprovação do administrador.`);
@@ -320,14 +323,23 @@ export function Wallet() {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1">
-        <div className="glass-card p-6 flex flex-col items-center text-center gap-3 relative overflow-hidden group w-full">
-          <div className="absolute top-0 right-0 w-20 h-20 bg-brand-primary/10 blur-2xl rounded-full -mr-10 -mt-10 transition-all group-hover:bg-brand-primary/20" />
-          <p className="text-[10px] text-white/40 font-black uppercase tracking-[0.2em] relative z-10">Saldo Disponível</p>
-          <p className="text-3.5xl font-display font-black text-brand-primary relative z-10">
+      <div className="grid grid-cols-2 gap-3">
+        <div className="glass-card p-4 sm:p-5 flex flex-col items-center text-center gap-1.5 relative overflow-hidden group w-full">
+          <div className="absolute top-0 right-0 w-16 h-16 bg-brand-primary/10 blur-2xl rounded-full -mr-8 -mt-8 transition-all group-hover:bg-brand-primary/20" />
+          <p className="text-[10px] text-white/55 font-black uppercase tracking-widest relative z-10">Saldo para Jogar</p>
+          <p className="text-xl sm:text-2xl font-display font-black text-brand-primary tabular-nums relative z-10">
             R$ {typeof user?.balance === 'number' ? user.balance.toFixed(2) : Number(user?.balance || 0).toFixed(2)}
           </p>
-          <div className="w-16 h-1 bg-brand-primary/20 rounded-full relative z-10" />
+          <p className="text-[10px] text-white/40 relative z-10">Depósitos e bônus</p>
+        </div>
+
+        <div className="glass-card p-4 sm:p-5 flex flex-col items-center text-center gap-1.5 relative overflow-hidden group w-full border-emerald-500/20">
+          <div className="absolute top-0 right-0 w-16 h-16 bg-emerald-500/10 blur-2xl rounded-full -mr-8 -mt-8 transition-all group-hover:bg-emerald-500/20" />
+          <p className="text-[10px] text-emerald-400/90 font-black uppercase tracking-widest relative z-10">Ganhos Acumulados</p>
+          <p className="text-xl sm:text-2xl font-display font-black text-emerald-400 tabular-nums relative z-10">
+            R$ {typeof user?.earnings === 'number' ? user.earnings.toFixed(2) : Number(user?.earnings || 0).toFixed(2)}
+          </p>
+          <p className="text-[10px] text-emerald-400/60 relative z-10">Disponível para resgate</p>
         </div>
       </div>
 
@@ -363,9 +375,9 @@ export function Wallet() {
           <div className="bg-[#151020] border border-white/10 rounded-2xl p-6 max-w-sm w-full space-y-4">
             <h3 className="text-lg font-bold text-white text-center">Requisitos para Resgate</h3>
             <div className="space-y-3">
-              <div className={`flex items-center gap-3 p-3 rounded-xl border ${ (user.balance || 0) >= minWithdrawal ? 'bg-emerald-500/10 border-emerald-500/20' : 'bg-red-500/10 border-red-500/20'}`}>
-                <span className="text-2xl">{(user.balance || 0) >= minWithdrawal ? '✅' : '❌'}</span>
-                <p className="text-xs text-white">Acumular pelo menos R$ {minWithdrawal.toFixed(2)} em saldo disponível (Atual: R$ {(user.balance || 0).toFixed(2)})</p>
+              <div className={`flex items-center gap-3 p-3 rounded-xl border ${(user.earnings || 0) >= minWithdrawal ? 'bg-emerald-500/10 border-emerald-500/20' : 'bg-red-500/10 border-red-500/20'}`}>
+                <span className="text-2xl">{(user.earnings || 0) >= minWithdrawal ? '✅' : '❌'}</span>
+                <p className="text-xs text-white">Acumular pelo menos R$ {minWithdrawal.toFixed(2)} em Ganhos nos jogos (Atual: R$ {(user.earnings || 0).toFixed(2)})</p>
               </div>
               <div className={`flex items-center gap-3 p-3 rounded-xl border ${user.referrals >= referralsRequired ? 'bg-emerald-500/10 border-emerald-500/20' : 'bg-red-500/10 border-red-500/20'}`}>
                 <span className="text-2xl">{user.referrals >= referralsRequired ? '✅' : '❌'}</span>
@@ -410,11 +422,11 @@ export function Wallet() {
             },
             {
               q: "O saldo de bônus é liberado imediatamente?",
-              a: "Sim! Assim que o seu pagamento via PIX for efetuado, tanto o valor depositado quanto o bônus serão creditados juntos em sua conta no mesmo segundo."
+              a: "Sim! Assim que o seu pagamento via PIX for confirmado, tanto o valor depositado quanto o bônus são creditados no seu Saldo para Jogar, enquanto seus prêmios nos jogos acumulam separadamente em Ganhos para resgate."
             },
             {
-              q: "Como converter meu saldo em vouchers de tatuagem?",
-              a: "A qualquer momento, você pode ir na aba 'Resgatar' e solicitar a conversão do seu saldo de vitória para um voucher exclusivo que pode ser utilizado diretamente no estúdio de tatuagem de alta qualidade de Adriano!"
+              q: "Como resgatar meus ganhos acumulados?",
+              a: "Todos os prêmios obtidos nos jogos ficam protegidos e acumulados em Ganhos. Quando atingir o valor mínimo, acesse a aba 'Resgatar' para solicitar seu saque ou voucher de tatuagem."
             },
             {
               q: "É seguro depositar?",
@@ -789,21 +801,25 @@ export function Wallet() {
 
         {activeTab === 'withdraw' && (
           <div className="animate-in fade-in">
-            <h2 className="text-lg font-bold mb-2 text-center">Resgatar Voucher</h2>
-            <p className="text-xs text-white/50 text-center mb-4 px-4">
-              Seu saldo será convertido em um voucher para tatuagem. Informe seus dados para contato.
+            <h2 className="text-lg font-bold mb-1.5 text-center">Resgatar Ganhos</h2>
+            <p className="text-xs text-white/55 text-center mb-3 px-4">
+              Seus ganhos acumulados nos jogos ficam salvos para resgate sem se misturar ao saldo de aposta.
             </p>
+            <div className="mb-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between">
+              <span className="text-xs font-semibold text-emerald-300">Ganhos disponíveis para resgate</span>
+              <span className="text-sm font-black font-mono text-emerald-400">R$ {(user?.earnings || 0).toFixed(2)}</span>
+            </div>
             <form onSubmit={handleWithdraw} className="space-y-4">
               <div>
                 <input
                   type="number"
                   min={minWithdrawal}
-                  max={user?.balance || 0}
+                  max={user?.earnings || 0}
                   step="0.01"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-xl font-mono text-center text-white focus:outline-none focus:border-[#FF007F]"
-                  placeholder="Valor do Voucher"
+                  placeholder="Valor do Resgate"
                   required
                 />
               </div>
@@ -813,7 +829,7 @@ export function Wallet() {
                   value={pixKey}
                   onChange={(e) => setPixKey(e.target.value)}
                   className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#FF007F]"
-                  placeholder="Seu WhatsApp ou Instagram"
+                  placeholder="Sua chave PIX, WhatsApp ou Instagram"
                   required
                 />
               </div>
@@ -825,9 +841,9 @@ export function Wallet() {
                     handleWithdrawClick();
                   }
                 }}
-                className={`w-full text-white font-bold py-3.5 rounded-xl text-sm ${(user.balance || 0) < minWithdrawal ? 'bg-gray-500' : 'bg-[#FF007F]'}`}
+                className={`w-full text-white font-bold py-3.5 rounded-xl text-sm ${(user.earnings || 0) < minWithdrawal ? 'bg-gray-500' : 'bg-[#FF007F]'}`}
               >
-                {(user.balance || 0) < minWithdrawal ? `Mínimo R$ ${minWithdrawal.toFixed(2)}` : 'Solicitar Voucher'}
+                {(user.earnings || 0) < minWithdrawal ? `Mínimo R$ ${minWithdrawal.toFixed(2)} em Ganhos` : 'Solicitar Resgate'}
               </button>
             </form>
           </div>
@@ -849,7 +865,17 @@ export function Wallet() {
                         {tx.type === 'deposit' || tx.type === 'win' ? <ArrowDownToLine size={14} /> : <ArrowUpFromLine size={14} />}
                       </div>
                       <div>
-                        <p className="text-xs font-medium capitalize">{tx.type === 'win' ? 'Prêmio' : tx.type === 'bet' ? 'Aposta' : tx.type === 'deposit' ? 'Depósito' : 'Resgate'}</p>
+                        <p className="text-xs font-medium capitalize">
+                          {tx.metadata?.isBonus
+                            ? 'Bônus Diário (Saldo)'
+                            : tx.type === 'win'
+                              ? 'Ganho de Jogo (Resgate)'
+                              : tx.type === 'bet'
+                                ? 'Aposta'
+                                : tx.type === 'deposit'
+                                  ? 'Depósito (Saldo)'
+                                  : 'Resgate (Ganhos)'}
+                        </p>
                         <p className="text-[10px] text-white/50">{new Date(tx.date || Date.now()).toLocaleDateString()} {new Date(tx.date || Date.now()).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</p>
                       </div>
                     </div>

@@ -49,7 +49,7 @@ export const DailyBonusModal: React.FC<DailyBonusModalProps> = ({ isOpen, amount
           {/* Value box */}
           <div className="bg-neutral-950 border border-amber-500/20 rounded-xl p-4 mb-6">
             <span className="block text-[10px] uppercase tracking-widest text-white/40 font-bold mb-1">
-              Valor Adicionado ao Saldo
+              Adicionado ao Saldo para Jogar
             </span>
             <span className="text-3xl font-black font-mono text-amber-400 tracking-tight">
               R$ {amount.toFixed(2)}

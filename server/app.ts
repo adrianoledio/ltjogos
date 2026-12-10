@@ -50,12 +50,16 @@ const inMemoryBanners: any[] = [];
 
 export const app = express();
 app.use((req, res, next) => {
+  const reqOrigin = req.headers.origin;
   res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Origin', reqOrigin || '*');
+  if (reqOrigin) {
+    res.setHeader('Vary', 'Origin');
+  }
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
   res.setHeader(
     'Access-Control-Allow-Headers',
-    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, Authorization'
+    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, Authorization, X-Goog-Api-Key, X-Goog-Api-Client, X-Firebase-GMPID, Google-Cloud-Resource-Prefix, X-Goog-Request-Params'
   );
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -67,11 +71,117 @@ app.use((req, res, next) => {
   // Normalize URLs for Vercel Serverless Function rewrites:
   // e.g. Vercel rewrites /api/* to /api/index, but provides original path in x-matched-path
   const matched = (req.headers['x-matched-path'] || req.headers['x-invoke-path']) as string;
-  if (matched && typeof matched === 'string' && (matched.startsWith('/api') || matched.startsWith('/webhook') || matched.startsWith('/app/webhook'))) {
+  if (
+    matched &&
+    typeof matched === 'string' &&
+    (matched.startsWith('/api') ||
+      matched.startsWith('/webhook') ||
+      matched.startsWith('/app/webhook') ||
+      matched.startsWith('/google.firestore') ||
+      matched.startsWith('/v1/projects'))
+  ) {
     req.url = matched;
   }
   next();
 });
+
+// Same-origin proxy for Firestore WebChannel/REST requests before body parsers
+app.use(["/api/fs", "/google.firestore.v1.Firestore", "/v1/projects"], async (req, res) => {
+  try {
+    const upstreamPath = req.originalUrl.replace(/^\/api\/fs(?=\/|$)/, "") || "/";
+    const targetUrl = `https://firestore.googleapis.com${upstreamPath}`;
+    const headers: Record<string, string> = {};
+    const forwardHeaders = [
+      "content-type",
+      "x-goog-api-key",
+      "x-goog-api-client",
+      "x-firebase-gmpid",
+      "google-cloud-resource-prefix",
+      "x-goog-request-params",
+      "authorization",
+      "x-firebase-appcheck",
+      "accept",
+    ];
+    for (const h of forwardHeaders) {
+      const val = req.headers[h];
+      if (typeof val === "string" && val.length > 0) {
+        headers[h] = val;
+      }
+    }
+
+    let body: Buffer | undefined;
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      const chunks: Buffer[] = [];
+      for await (const chunk of req) {
+        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+      }
+      body = Buffer.concat(chunks);
+    }
+
+    const controller = new AbortController();
+    res.on("close", () => {
+      if (!res.writableEnded) {
+        controller.abort();
+      }
+    });
+
+    const upstream = await fetch(targetUrl, {
+      method: req.method,
+      headers,
+      body: body && body.length > 0 ? new Uint8Array(body) : undefined,
+      signal: controller.signal,
+    });
+
+    res.status(upstream.status);
+    res.setHeader("X-Accel-Buffering", "no");
+    res.setHeader("Cache-Control", "no-store, no-cache, no-transform, private");
+    const exposedHeaders: string[] = [];
+    for (const [key, value] of upstream.headers.entries()) {
+      const lower = key.toLowerCase();
+      if (
+        lower === "content-type" ||
+        lower === "x-http-session-id" ||
+        lower === "x-client-wire-protocol"
+      ) {
+        res.setHeader(key, value);
+        if (lower.startsWith("x-")) exposedHeaders.push(key);
+      }
+    }
+    if (exposedHeaders.length > 0) {
+      res.setHeader("Access-Control-Expose-Headers", exposedHeaders.join(", "));
+    }
+
+    if (!upstream.body) {
+      return res.end();
+    }
+
+    if (req.method === "POST" || upstreamPath.startsWith("/v1/projects")) {
+      const buf = Buffer.from(await upstream.arrayBuffer());
+      return res.send(buf);
+    }
+
+    const reader = upstream.body.getReader();
+    res.flushHeaders();
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value && value.length > 0) {
+          res.write(Buffer.from(value));
+        }
+      }
+    } finally {
+      res.end();
+    }
+  } catch (err: any) {
+    if (err?.name !== "AbortError" && !res.headersSent) {
+      res.status(502).json({ error: err?.message || "Firestore proxy error" });
+    } else if (!res.writableEnded) {
+      res.end();
+    }
+  }
+});
+
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
   app.get("/api/users", async (req, res) => {

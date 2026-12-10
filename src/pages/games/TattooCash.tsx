@@ -703,36 +703,32 @@ export function TattooCash() {
           </div>
 
           {/* Stats Bar */}
-          <div className="grid grid-cols-3 gap-2 px-1">
-            <div className="p-2 bg-black/60 border border-cyan-500/10 rounded-xl flex items-center justify-center gap-2 shadow-lg">
-              <svg viewBox="0 0 24 24" className="w-4 h-4 text-cyan-500 fill-current shrink-0">
-                <path d="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2-.9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
-              </svg>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 px-1">
+            <div className="px-2.5 py-1.5 bg-black/60 border border-cyan-500/15 rounded-xl flex items-center gap-2 shadow-lg">
               <div className="flex flex-col min-w-0">
-                <span className="text-[7px] text-cyan-500/60 uppercase tracking-widest font-bold leading-none mb-0.5">Saldo</span>
-                <span className="text-[11px] font-black text-white truncate">{formatBRL(user?.balance || 0)}</span>
+                <span className="text-[7px] text-cyan-500/75 uppercase tracking-widest font-bold leading-none mb-0.5">Saldo</span>
+                <span className="text-[11px] font-black text-white tabular-nums truncate">{formatBRL(user?.balance || 0)}</span>
               </div>
             </div>
 
-            <div className="p-2 bg-black/60 border border-cyan-500/25 rounded-xl flex items-center justify-center gap-2 shadow-lg">
-              <svg viewBox="0 0 24 24" className="w-4 h-4 text-cyan-400 fill-current shrink-0">
-                <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2" />
-                <text x="12" y="15" textAnchor="middle" fill="currentColor" fontSize="8" fontWeight="bold">S</text>
-              </svg>
+            <div className="px-2.5 py-1.5 bg-black/60 border border-emerald-500/25 rounded-xl flex items-center gap-2 shadow-lg">
+              <div className="flex flex-col min-w-0">
+                <span className="text-[7px] text-emerald-400/85 uppercase tracking-widest font-bold leading-none mb-0.5">Ganhos</span>
+                <span className="text-[11px] font-black text-emerald-400 tabular-nums truncate">{formatBRL(user?.earnings || 0)}</span>
+              </div>
+            </div>
+
+            <div className="px-2.5 py-1.5 bg-black/60 border border-cyan-500/25 rounded-xl flex items-center gap-2 shadow-lg">
               <div className="flex flex-col min-w-0">
                 <span className="text-[7px] text-cyan-400 uppercase tracking-widest font-bold leading-none mb-0.5">Aposta</span>
-                <span className="text-[11px] font-black text-white truncate">{formatBRL(bet)}</span>
+                <span className="text-[11px] font-black text-white tabular-nums truncate">{formatBRL(bet)}</span>
               </div>
             </div>
 
-            <div className="p-2 bg-black/60 border border-cyan-500/10 rounded-xl flex items-center justify-center gap-2 shadow-lg">
-              <svg viewBox="0 0 24 24" className="w-4 h-4 text-cyan-500 fill-current shrink-0">
-                <rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" strokeWidth="2" />
-                <text x="12" y="14" textAnchor="middle" fill="currentColor" fontSize="7" fontWeight="black" letterSpacing="0.5">WIN</text>
-              </svg>
+            <div className="px-2.5 py-1.5 bg-black/60 border border-cyan-500/15 rounded-xl flex items-center gap-2 shadow-lg">
               <div className="flex flex-col min-w-0">
-                <span className="text-[7px] text-cyan-500/60 uppercase tracking-widest font-bold leading-none mb-0.5">Ganho</span>
-                <span className="text-[11px] font-black text-emerald-400 truncate">{formatBRL(winAmount)}</span>
+                <span className="text-[7px] text-amber-400/80 uppercase tracking-widest font-bold leading-none mb-0.5">Prêmio</span>
+                <span className="text-[11px] font-black text-amber-300 tabular-nums truncate">{formatBRL(winAmount)}</span>
               </div>
             </div>
           </div>

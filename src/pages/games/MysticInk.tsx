@@ -1284,49 +1284,36 @@ export function MysticInk() {
             )}
 
             {/* Stats Bar */}
-            <div className={`grid grid-cols-3 gap-2 ${isWildTattoo ? 'px-1' : ''}`}>
-              <div className={`p-2.5 flex items-center justify-center gap-2 rounded-xl border ${isWildTattoo ? 'bg-black/60 border-amber-950/40 shadow-lg' : 'glass-card'}`}>
-                {isWildTattoo ? (
-                  <svg viewBox="0 0 24 24" className="w-4 h-4 text-amber-500 fill-current shrink-0">
-                    <path d="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
-                  </svg>
-                ) : (
-                  <Wallet size={10} className="text-white/40 shrink-0" />
-                )}
+            <div className={`grid grid-cols-2 sm:grid-cols-4 gap-1.5 ${isWildTattoo ? 'px-1' : ''}`}>
+              <div className={`px-2.5 py-1.5 flex items-center gap-2 rounded-xl border ${isWildTattoo ? 'bg-black/60 border-amber-950/40 shadow-lg' : 'glass-card'}`}>
+                <Wallet size={12} className={isWildTattoo ? 'text-amber-500 shrink-0' : 'text-brand-primary shrink-0'} />
                 <div className="flex flex-col min-w-0">
-                  <span className={`text-[7px] font-black uppercase tracking-widest ${isWildTattoo ? 'text-amber-600/60 leading-none mb-0.5' : 'text-white/20'}`}>Saldo</span>
-                  <span className="text-[11px] font-black text-white truncate">R$ {user?.balance.toFixed(2)}</span>
+                  <span className={`text-[7px] font-black uppercase tracking-widest ${isWildTattoo ? 'text-amber-500/70 leading-none mb-0.5' : 'text-white/40'}`}>Saldo</span>
+                  <span className="text-[11px] font-black text-white tabular-nums truncate">R$ {Number(user?.balance || 0).toFixed(2)}</span>
                 </div>
               </div>
 
-              <div className={`p-2.5 flex items-center justify-center gap-2 rounded-xl border ${isWildTattoo ? 'bg-black/60 border-amber-500/25 shadow-lg' : 'glass-card border-brand-primary/20'}`}>
-                {isWildTattoo ? (
-                  <svg viewBox="0 0 24 24" className="w-4 h-4 text-amber-500 fill-current shrink-0">
-                    <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2" />
-                    <circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                    <text x="12" y="15" textAnchor="middle" fill="currentColor" fontSize="8" fontWeight="bold">S</text>
-                  </svg>
-                ) : (
-                  <Coins size={10} className="text-brand-primary shrink-0" />
-                )}
+              <div className={`px-2.5 py-1.5 flex items-center gap-2 rounded-xl border ${isWildTattoo ? 'bg-black/60 border-emerald-500/25 shadow-lg' : 'glass-card border-emerald-500/20'}`}>
+                <Coins size={12} className="text-emerald-400 shrink-0" />
+                <div className="flex flex-col min-w-0">
+                  <span className="text-[7px] font-black uppercase tracking-widest text-emerald-400/80 leading-none mb-0.5">Ganhos</span>
+                  <span className="text-[11px] font-black text-emerald-400 tabular-nums truncate">R$ {Number(user?.earnings || 0).toFixed(2)}</span>
+                </div>
+              </div>
+
+              <div className={`px-2.5 py-1.5 flex items-center gap-2 rounded-xl border ${isWildTattoo ? 'bg-black/60 border-amber-500/25 shadow-lg' : 'glass-card border-brand-primary/20'}`}>
+                <Coins size={12} className={isWildTattoo ? 'text-amber-400 shrink-0' : 'text-brand-primary shrink-0'} />
                 <div className="flex flex-col min-w-0">
                   <span className={`text-[7px] font-black uppercase tracking-widest ${isWildTattoo ? 'text-amber-400 leading-none mb-0.5' : 'text-brand-primary'}`}>Aposta</span>
-                  <span className="text-[11px] font-black text-white truncate">R$ {bet.toFixed(2)}</span>
+                  <span className="text-[11px] font-black text-white tabular-nums truncate">R$ {bet.toFixed(2)}</span>
                 </div>
               </div>
 
-              <div className={`p-2.5 flex items-center justify-center gap-2 rounded-xl border ${isWildTattoo ? 'bg-black/60 border-amber-950/40 shadow-lg' : 'glass-card'}`}>
-                {isWildTattoo ? (
-                  <svg viewBox="0 0 24 24" className="w-4 h-4 text-amber-500 fill-current shrink-0">
-                    <rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" strokeWidth="2" />
-                    <text x="12" y="14" textAnchor="middle" fill="currentColor" fontSize="7" fontWeight="black" letterSpacing="0.5">WIN</text>
-                  </svg>
-                ) : (
-                  <Coins size={10} className="text-white/40 shrink-0" />
-                )}
+              <div className={`px-2.5 py-1.5 flex items-center gap-2 rounded-xl border ${isWildTattoo ? 'bg-black/60 border-amber-950/40 shadow-lg' : 'glass-card'}`}>
+                <Coins size={12} className="text-amber-300 shrink-0" />
                 <div className="flex flex-col min-w-0">
-                  <span className={`text-[7px] font-black uppercase tracking-widest ${isWildTattoo ? 'text-emerald-500/60 leading-none mb-0.5' : 'text-white/20'}`}>Ganho</span>
-                  <span className="text-[11px] font-black text-emerald-400 truncate">R$ {winAmount.toFixed(2)}</span>
+                  <span className="text-[7px] font-black uppercase tracking-widest text-white/45 leading-none mb-0.5">Prêmio</span>
+                  <span className="text-[11px] font-black text-amber-300 tabular-nums truncate">R$ {winAmount.toFixed(2)}</span>
                 </div>
               </div>
             </div>

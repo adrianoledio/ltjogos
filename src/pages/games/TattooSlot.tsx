@@ -1557,18 +1557,25 @@ export function TattooSlot() {
 
           </div>
 
-          {/* BALANCE AND CREDIT GRID */}
-          <div className="w-full grid grid-cols-2 gap-2 border-t border-white/5 pt-2">
-            <div className="bg-black/30 px-3 py-1.5 rounded-xl text-left border border-white/5">
-              <span className="text-[8px] text-white/40 uppercase block font-bold">Crédito</span>
-              <span className="text-xs sm:text-sm font-black font-mono text-yellow-400">
-                R$ {user?.balance.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '0,00'}
+          {/* BALANCE, EARNINGS AND BET GRID */}
+          <div className="w-full grid grid-cols-3 gap-2 border-t border-white/5 pt-2">
+            <div className="bg-black/30 px-2.5 py-1.5 rounded-xl text-left border border-white/5 min-w-0">
+              <span className="text-[8px] text-white/45 uppercase block font-bold">Saldo</span>
+              <span className="text-xs font-black font-mono text-yellow-400 truncate block">
+                R$ {Number(user?.balance || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+            </div>
+
+            <div className="bg-black/30 px-2.5 py-1.5 rounded-xl text-center border border-emerald-500/20 min-w-0">
+              <span className="text-[8px] text-emerald-400/80 uppercase block font-bold">Ganhos</span>
+              <span className="text-xs font-black font-mono text-emerald-400 truncate block">
+                R$ {Number(user?.earnings || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
             </div>
             
-            <div className="bg-black/30 px-3 py-1.5 rounded-xl text-right border border-white/5">
-              <span className="text-[8px] text-white/40 uppercase block font-bold">Aposta Ativa</span>
-              <span className="text-xs sm:text-sm font-black font-mono text-cyan-400">
+            <div className="bg-black/30 px-2.5 py-1.5 rounded-xl text-right border border-white/5 min-w-0">
+              <span className="text-[8px] text-white/45 uppercase block font-bold">Aposta</span>
+              <span className="text-xs font-black font-mono text-cyan-400 truncate block">
                 R$ {activeBet.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
             </div>

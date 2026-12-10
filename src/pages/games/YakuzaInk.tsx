@@ -649,12 +649,21 @@ export function YakuzaInk() {
             {soundMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
           </button>
 
-          {/* Balance Display */}
-          <div className="px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-500/10 to-amber-600/20 border border-amber-500/30 flex items-center gap-1.5 shadow-inner">
-            <Coins size={12} className="text-amber-400" />
-            <span className="text-[11px] font-black text-amber-300 tracking-wider">
-              R$ {user?.balance?.toFixed(2) || '0.00'}
-            </span>
+          {/* Balance & Earnings Display */}
+          <div className="px-2.5 py-1 rounded-full bg-black/50 border border-amber-500/30 flex items-center gap-2 shadow-inner">
+            <div className="flex items-center gap-1">
+              <span className="text-[8px] font-bold uppercase text-amber-400/80">Saldo</span>
+              <span className="text-[11px] font-black text-amber-300 tabular-nums tracking-tight">
+                R$ {Number(user?.balance || 0).toFixed(2)}
+              </span>
+            </div>
+            <span className="text-white/20 text-[10px]">|</span>
+            <div className="flex items-center gap-1">
+              <span className="text-[8px] font-bold uppercase text-emerald-400/80">Ganhos</span>
+              <span className="text-[11px] font-black text-emerald-400 tabular-nums tracking-tight">
+                R$ {Number(user?.earnings || 0).toFixed(2)}
+              </span>
+            </div>
           </div>
         </div>
       </header>

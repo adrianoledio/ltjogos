@@ -998,23 +998,29 @@ export function TattooFortune() {
           )}
         </section>
 
-        {/* Balance & Win Indicators HUD */}
-        <div className="grid grid-cols-3 gap-2 bg-black/60 border border-white/10 rounded-2xl p-2.5 backdrop-blur-md">
+        {/* Balance & Cumulative Earnings HUD */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-black/60 border border-white/10 rounded-2xl p-2.5 backdrop-blur-md">
           <div className="flex flex-col">
             <span className="text-[8px] font-bold text-white/50 tracking-wider uppercase">SALDO</span>
             <span className="text-[12px] font-extrabold text-cyan-400 font-mono truncate">
-              R$ {user?.balance !== undefined ? user.balance.toFixed(2) : '0.00'}
+              R$ {Number(user?.balance || 0).toFixed(2)}
             </span>
           </div>
-          <div className="flex flex-col items-center justify-center text-center border-x border-white/10">
+          <div className="flex flex-col sm:border-l sm:border-white/10 sm:pl-2">
+            <span className="text-[8px] font-bold text-emerald-400/80 tracking-wider uppercase">GANHOS</span>
+            <span className="text-[12px] font-extrabold text-emerald-400 font-mono truncate">
+              R$ {Number(user?.earnings || 0).toFixed(2)}
+            </span>
+          </div>
+          <div className="flex flex-col sm:border-l sm:border-white/10 sm:pl-2">
             <span className="text-[8px] font-bold text-white/50 tracking-wider uppercase">APOSTA</span>
             <span className="text-[12px] font-extrabold text-amber-400 font-mono">
               R$ {bet.toFixed(2)}
             </span>
           </div>
-          <div className="flex flex-col items-end">
-            <span className="text-[8px] font-bold text-white/50 tracking-wider uppercase">GANHO</span>
-            <span className="text-[12px] font-extrabold text-emerald-400 font-mono truncate">
+          <div className="flex flex-col sm:border-l sm:border-white/10 sm:pl-2">
+            <span className="text-[8px] font-bold text-white/50 tracking-wider uppercase">PRÊMIO</span>
+            <span className="text-[12px] font-extrabold text-yellow-300 font-mono truncate">
               R$ {winAmount > 0 ? winAmount.toFixed(2) : '0.00'}
             </span>
           </div>

@@ -1130,20 +1130,28 @@ export function CalaveraInk() {
           </div>
         )}
 
-        {/* Bottom Digital Dashboard - Balance, Bet, Win */}
-        <div className="bg-[#210c04]/90 border-2 border-yellow-600/50 rounded-2xl p-2.5 flex items-center justify-between gap-1.5 shadow-lg mt-1">
+        {/* Bottom Digital Dashboard - Balance, Earnings, Bet, Win */}
+        <div className="bg-[#210c04]/90 border-2 border-yellow-600/50 rounded-2xl p-2 grid grid-cols-2 sm:grid-cols-4 gap-2 shadow-lg mt-1">
           {/* Balance */}
-          <div className="flex-1 flex flex-col items-center px-1.5 border-r border-yellow-600/10">
+          <div className="flex flex-col items-center px-1.5">
             <span className="text-[8px] text-yellow-500/70 font-bold uppercase tracking-wider">Saldo</span>
             <span className="text-[11px] sm:text-xs font-mono font-bold text-[#06B6D4] truncate">
-              R$ {user?.balance.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+              R$ {Number(user?.balance || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+            </span>
+          </div>
+
+          {/* Cumulative Earnings */}
+          <div className="flex flex-col items-center px-1.5 sm:border-l border-yellow-600/15">
+            <span className="text-[8px] text-emerald-400/80 font-bold uppercase tracking-wider">Ganhos</span>
+            <span className="text-[11px] sm:text-xs font-mono font-bold text-[#10B981] truncate">
+              R$ {Number(user?.earnings || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
             </span>
           </div>
 
           {/* Active Bet */}
           <button
             onClick={() => !isSpinning && setShowBetSelectionModal(true)}
-            className="flex-1 flex flex-col items-center px-1.5 border-r border-yellow-600/10 hover:bg-white/5 rounded-lg transition-colors"
+            className="flex flex-col items-center px-1.5 sm:border-l border-yellow-600/15 hover:bg-white/5 rounded-lg transition-colors"
             disabled={isSpinning}
           >
             <span className="text-[8px] text-yellow-500/70 font-bold uppercase tracking-wider">Aposta</span>
@@ -1152,10 +1160,10 @@ export function CalaveraInk() {
             </span>
           </button>
 
-          {/* Win */}
-          <div className="flex-1 flex flex-col items-center px-1.5">
-            <span className="text-[8px] text-yellow-500/70 font-bold uppercase tracking-wider">Ganho</span>
-            <span className="text-[11px] sm:text-xs font-mono font-bold text-[#10B981] truncate">
+          {/* Round Win */}
+          <div className="flex flex-col items-center px-1.5 sm:border-l border-yellow-600/15">
+            <span className="text-[8px] text-yellow-500/70 font-bold uppercase tracking-wider">Prêmio</span>
+            <span className="text-[11px] sm:text-xs font-mono font-bold text-amber-300 truncate">
               R$ {winAmount.toFixed(2)}
             </span>
           </div>

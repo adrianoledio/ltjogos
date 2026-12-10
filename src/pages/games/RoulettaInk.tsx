@@ -354,8 +354,8 @@ export function RoulettaInk() {
         setGambleResult('lost');
         playGambleResultSound(false);
         
-        // Deduct lost amount (since they had already been paid, we deduct the stake they gambled)
-        await updateBalance(-gambleAmount, 'bet', 'rouletta-ink-gamble-loss', { gambleLost: gambleAmount });
+        // Deduct lost amount from round winnings in earnings (never from play balance)
+        await updateBalance(-gambleAmount, 'bet', 'rouletta-ink-gamble-loss', { gambleLost: gambleAmount, deductFrom: 'earnings' });
         toast.error(`💔 Xi, a garrafa quebrou! Você perdeu o prêmio.`);
         
         setGambleAmount(0);
@@ -711,10 +711,17 @@ export function RoulettaInk() {
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Balance display */}
-          <div className="bg-[#121f35]/80 border border-cyan-500/10 px-3 py-1 rounded-xl flex items-center gap-1.5 shadow-inner">
-            <Coins size={14} className="text-yellow-400" />
-            <span className="text-xs font-black text-white">{formatBRL(user?.balance || 0)}</span>
+          {/* Balance & Cumulative Earnings display */}
+          <div className="bg-[#121f35]/80 border border-cyan-500/15 px-2.5 py-1 rounded-xl flex items-center gap-2 shadow-inner">
+            <div className="flex flex-col leading-none">
+              <span className="text-[7px] font-bold uppercase tracking-wider text-white/45">Saldo</span>
+              <span className="text-[11px] font-black text-yellow-400 tabular-nums">{formatBRL(user?.balance || 0)}</span>
+            </div>
+            <div className="w-px h-5 bg-white/10" />
+            <div className="flex flex-col leading-none">
+              <span className="text-[7px] font-bold uppercase tracking-wider text-emerald-400/80">Ganhos</span>
+              <span className="text-[11px] font-black text-emerald-400 tabular-nums">{formatBRL(user?.earnings || 0)}</span>
+            </div>
           </div>
 
           {/* Audio toggle */}

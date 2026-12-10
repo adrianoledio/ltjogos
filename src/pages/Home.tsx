@@ -12,16 +12,23 @@ import { requestNotificationPermission, showNotification } from '../lib/notifica
 import { CachedImage } from '../components/common/CachedImage';
 import { preloadAssets } from '../lib/assetCache';
 
-const GameCard: React.FC<{ game: GameConfig, aspect?: string, compact?: boolean, badge?: string, isFeatured?: boolean }> = ({ game, aspect = 'aspect-[2/3]', compact = false, badge, isFeatured = false }) => {
+const GameCard: React.FC<{
+  game: GameConfig;
+  aspect?: string;
+  compact?: boolean;
+  isFeatured?: boolean;
+}> = ({ game, aspect = 'aspect-[2/3]', compact = false, isFeatured = false }) => {
   const [hasError, setHasError] = useState(false);
 
   return (
     <div className="relative group">
       <Link
         to={`/app/games/${game.id}`}
-        className={`block ${aspect} relative overflow-hidden rounded-2xl border transition-all duration-300 shadow-xl z-10 bg-surface-dark ${
-          isFeatured 
-            ? 'border-amber-500/40 group-hover:border-amber-400 group-hover:shadow-[0_0_20px_rgba(245,158,11,0.35)] ring-1 ring-amber-500/20' 
+        className={`block ${aspect} min-h-[44px] relative overflow-hidden ${
+          compact ? 'rounded-xl' : 'rounded-2xl'
+        } border transition-all duration-300 shadow-lg z-10 bg-surface-dark ${
+          isFeatured
+            ? 'border-amber-500/45 group-hover:border-amber-400 group-hover:shadow-[0_0_16px_rgba(245,158,11,0.3)] ring-1 ring-amber-500/20'
             : 'border-white/10 group-hover:border-brand-primary/40'
         }`}
       >
@@ -38,37 +45,34 @@ const GameCard: React.FC<{ game: GameConfig, aspect?: string, compact?: boolean,
               onError={() => setHasError(true)}
             />
           ) : (
-            <div className="flex flex-col items-center justify-center p-3 text-center bg-gradient-to-b from-surface-card to-surface-dark w-full h-full">
-              <span className="text-3xl mb-1">🎮</span>
-              <span className="text-xs font-black text-white/90 truncate max-w-[90%]">{game.name}</span>
+            <div className="flex flex-col items-center justify-center p-2 text-center bg-gradient-to-b from-surface-card to-surface-dark w-full h-full">
+              <span className={compact ? 'text-xl mb-0.5' : 'text-3xl mb-1'}>🎮</span>
+              <span className="text-[11px] font-bold text-white/90 truncate max-w-[90%]">{game.name}</span>
             </div>
           )}
         </div>
 
-        {/* Featured Badge */}
-        {isFeatured && (
-          <div className="absolute top-2 left-2 z-20 flex items-center gap-1 bg-gradient-to-r from-amber-500 to-amber-600 text-black text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md shadow-md">
-            <Flame size={10} className="fill-black" />
-            <span>DESTAQUE</span>
-          </div>
-        )}
-
-        {badge && !isFeatured && (
-          <div className="absolute top-2 left-2 z-20 bg-brand-primary text-black text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md shadow-md">
-            {badge}
-          </div>
-        )}
-
         {/* Play button overlay on hover */}
         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center z-20 backdrop-blur-[2px]">
-          <div className="w-10 h-10 rounded-full bg-brand-primary text-black flex items-center justify-center font-bold shadow-lg transform group-hover:scale-110 transition-transform">
-            <Play size={18} className="fill-black ml-0.5" />
+          <div
+            className={`${
+              compact ? 'w-8 h-8' : 'w-11 h-11'
+            } rounded-full bg-brand-primary text-black flex items-center justify-center font-bold shadow-lg transform group-hover:scale-110 transition-transform`}
+          >
+            <Play size={compact ? 14 : 18} className="fill-black ml-0.5" />
           </div>
         </div>
       </Link>
 
-      <div className="mt-1.5 flex items-center justify-center px-0.5 text-center">
-        <span className="text-[11px] font-extrabold text-white/90 truncate w-full text-center">{game.name}</span>
+      <div className={`${compact ? 'mt-1' : 'mt-1.5'} flex items-center justify-center gap-1 px-0.5 text-center`}>
+        {isFeatured && compact && <Flame size={11} className="text-amber-400 fill-amber-400 shrink-0" />}
+        <span
+          className={`${
+            compact ? 'text-[11px] font-bold' : 'text-xs font-extrabold'
+          } text-white/90 truncate text-center`}
+        >
+          {game.name}
+        </span>
       </div>
     </div>
   );
@@ -176,30 +180,24 @@ export function Home() {
       {/* Game Grid */}
       <section className="flex-1 overflow-y-auto px-4 pt-2 pb-24 scrollbar-hide">
 
-        {/* Featured Section at the top of the catalog (visible when all category and no search) */}
+        {/* Compact Featured Strip at the top of the catalog (visible when all category and no search) */}
         {!isLoading && activeCategory === 'all' && searchQuery.trim() === '' && featuredGames.length > 0 && (
-          <div className="mb-7">
-            <div className="flex items-center justify-between mb-3.5">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400">
-                  <Flame size={16} className="fill-amber-400 animate-pulse" />
-                </div>
-                <h3 className="text-xs font-black uppercase tracking-widest text-amber-300">
-                  Jogos em Destaque
-                </h3>
-              </div>
-              <span className="text-[9px] font-black uppercase tracking-wider text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/30">
-                🔥 POPULARES
-              </span>
+          <div className="mb-5">
+            <div className="flex items-center gap-2 mb-2.5">
+              <Flame size={15} className="text-amber-400 fill-amber-400" />
+              <h3 className="text-xs font-black uppercase tracking-widest text-amber-300">
+                Jogos em Destaque
+              </h3>
             </div>
 
-            <div className="flex gap-3 overflow-x-auto pb-2 pt-1 scrollbar-hide snap-x -mx-4 px-4">
+            <div className="flex gap-2.5 overflow-x-auto pb-1.5 pt-0.5 scrollbar-hide snap-x -mx-4 px-4">
               {featuredGames.map((game) => (
-                <div key={`top-featured-${game.id}`} className="w-[145px] sm:w-[175px] shrink-0 snap-start">
-                  <GameCard 
-                    game={game} 
+                <div key={`top-featured-${game.id}`} className="w-[92px] sm:w-[112px] shrink-0 snap-start">
+                  <GameCard
+                    game={game}
+                    aspect="aspect-square"
                     isFeatured={true}
-                    compact={false}
+                    compact={true}
                   />
                 </div>
               ))}
@@ -207,8 +205,8 @@ export function Home() {
           </div>
         )}
 
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-black flex items-center gap-3 text-white tracking-widest uppercase">
+        <div className="flex items-center justify-between mb-3.5">
+          <h2 className="text-sm font-black flex items-center gap-2.5 text-white tracking-widest uppercase">
             {activeCategory === 'all' && <Gamepad2 className="text-brand-primary" size={18} />}
             {activeCategory === 'featured' && <Flame className="text-amber-400 fill-amber-400" size={18} />}
             {activeCategory === 'slots' && <Sparkles className="text-brand-secondary" size={18} />}
@@ -218,8 +216,8 @@ export function Home() {
               {activeCategory === 'all' ? 'Todos os Jogos' : activeCategory === 'featured' ? 'Jogos em Destaque' : activeCategory === 'slots' ? 'Slots' : 'Roletas'}
             </span>
           </h2>
-          <span className="text-[10px] font-bold text-white/40 bg-white/5 px-2 py-1 rounded-lg border border-white/5 uppercase tracking-widest">
-            {isLoading ? '...' : `${filteredGames.length} Jogos`}
+          <span className="text-[11px] font-bold text-white/45 uppercase tracking-widest">
+            {isLoading ? '...' : `${filteredGames.length} ${filteredGames.length === 1 ? 'Jogo' : 'Jogos'}`}
           </span>
         </div>
 
@@ -231,16 +229,15 @@ export function Home() {
           <motion.div 
             layout
             id="games-section"
-            className="grid grid-cols-3 gap-3 sm:gap-6"
+            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5"
           >
             <AnimatePresence mode="popLayout">
-              {filteredGames.map((game, i) => (
+              {filteredGames.map((game) => (
                 <GameCard 
                   key={game.id} 
                   game={game} 
                   isFeatured={activeCategory === 'featured'}
-                  badge={i < 3 && activeCategory === 'all' ? 'NEW' : undefined}
-                  compact={true}
+                  compact={false}
                 />
               ))}
             </AnimatePresence>

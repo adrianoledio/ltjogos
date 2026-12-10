@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lt-jogos-pwa-v2';
+const CACHE_NAME = 'lt-jogos-pwa-v4';
 const ASSETS_TO_CACHE = ['/manifest.json'];
 
 // Install Event
@@ -37,6 +37,8 @@ self.addEventListener('fetch', (event) => {
     url.origin !== self.location.origin ||
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/webhook') ||
+    url.pathname.startsWith('/google.firestore') ||
+    url.pathname.startsWith('/v1/') ||
     url.pathname.startsWith('/src/') ||
     url.pathname.startsWith('/node_modules/') ||
     url.pathname.startsWith('/@')

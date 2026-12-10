@@ -531,22 +531,31 @@ export function InkReveal() {
           </button>
         </div>
 
-        {/* Balance Display */}
-        <div className="mt-3 bg-neutral-900/80 border border-white/5 rounded-2xl p-3 flex items-center justify-between shadow-lg">
-          <div className="flex items-center gap-2">
-            <div className="p-1.5 bg-yellow-500/10 rounded-lg">
+        {/* Balance & Cumulative Earnings Display */}
+        <div className="mt-3 bg-neutral-900/80 border border-white/5 rounded-2xl p-3 flex items-center justify-between gap-2 shadow-lg">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-1.5 bg-yellow-500/10 rounded-lg shrink-0">
               <Coins className="text-yellow-400" size={16} />
             </div>
-            <div>
-              <p className="text-[10px] font-bold text-white/50 uppercase tracking-widest">Seu Saldo</p>
-              <p className="text-sm font-black text-white font-mono">
-                R$ {user?.balance.toFixed(2) || '0.00'}
-              </p>
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="min-w-0">
+                <p className="text-[9px] font-bold text-white/50 uppercase tracking-wider">Saldo</p>
+                <p className="text-xs sm:text-sm font-black text-white font-mono truncate">
+                  R$ {Number(user?.balance || 0).toFixed(2)}
+                </p>
+              </div>
+              <div className="w-px h-6 bg-white/10 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[9px] font-bold text-emerald-400/80 uppercase tracking-wider">Ganhos</p>
+                <p className="text-xs sm:text-sm font-black text-emerald-400 font-mono truncate">
+                  R$ {Number(user?.earnings || 0).toFixed(2)}
+                </p>
+              </div>
             </div>
           </div>
           <button
             onClick={() => navigate('/app/wallet')}
-            className="px-3 py-1.5 bg-yellow-500 text-black font-extrabold text-[10px] rounded-lg hover:bg-yellow-400 transition-colors uppercase tracking-wider"
+            className="px-3 py-1.5 bg-yellow-500 text-black font-extrabold text-[10px] rounded-lg hover:bg-yellow-400 transition-colors uppercase tracking-wider shrink-0"
           >
             Depositar
           </button>

@@ -57,7 +57,11 @@ export function Sidebar() {
           </div>
           <div className="flex-1 overflow-hidden">
             <p className="text-sm font-medium text-white truncate">{user?.name || 'Visitante'}</p>
-            <p className="text-xs text-white/50 truncate font-mono">R$ {user?.balance?.toFixed(2) || '0.00'}</p>
+            <div className="flex items-center gap-2 text-[11px] font-mono">
+              <span className="text-[#FFCC00] font-bold">Saldo: R$ {user?.balance?.toFixed(2) || '0.00'}</span>
+              <span className="text-white/20">•</span>
+              <span className="text-emerald-400 font-bold">Ganhos: R$ {user?.earnings?.toFixed(2) || '0.00'}</span>
+            </div>
           </div>
         </div>
       </div>

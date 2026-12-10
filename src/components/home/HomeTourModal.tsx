@@ -31,9 +31,9 @@ const TOUR_STEPS: TourStep[] = [
   {
     targetId: 'deposit-button',
     badge: '1. CARTEIRA & PIX',
-    title: 'Sua Carteira e Saldo',
-    description: 'Aqui você visualiza seu saldo em tempo real. Clique a qualquer momento para abrir a carteira, depositar via PIX com aprovação instantânea e receber até +75% de bônus promocional!',
-    tip: 'Depósitos a partir de R$ 10 ganham +50% de bônus, e a partir de R$ 200 ganham +75% VIP.',
+    title: 'Saldo para Jogar e Ganhos',
+    description: 'Aqui você acompanha seu Saldo para Jogar e seus Ganhos acumulados nos jogos. Depósitos e bônus entram no Saldo para apostar, enquanto todo prêmio ganho acumula em Ganhos para resgate!',
+    tip: 'Depósitos a partir de R$ 10 ganham +50% de bônus no Saldo, e seus prêmios nunca se misturam com a banca.',
     position: 'bottom'
   },
   {

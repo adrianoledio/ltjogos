@@ -4,6 +4,8 @@
     { "source": "/api/(.*)", "destination": "/api/index" },
     { "source": "/webhook(.*)", "destination": "/api/index" },
     { "source": "/app/webhook(.*)", "destination": "/api/index" },
-    { "source": "/((?!api|webhook|app/webhook).*)", "destination": "/index.html" }
+    { "source": "/google.firestore.v1.Firestore/(.*)", "destination": "/api/index" },
+    { "source": "/v1/projects/(.*)", "destination": "/api/index" },
+    { "source": "/((?!api|webhook|app/webhook|google\\.firestore\\.v1\\.Firestore|v1/projects).*)", "destination": "/index.html" }
   ]
 }
