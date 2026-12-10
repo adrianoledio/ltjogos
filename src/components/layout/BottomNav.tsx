@@ -21,7 +21,7 @@ export function BottomNav() {
   ];
 
   return (
-    <nav className="fixed bottom-4 left-1/2 -translate-x-1/2 w-[95%] max-w-md h-16 bg-surface-card/90 backdrop-blur-2xl border border-border-rgba rounded-2xl z-50 shadow-[0_10px_40px_rgba(0,0,0,0.3)] flex items-center justify-around px-2">
+    <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md h-16 bg-surface-card/95 backdrop-blur-2xl border-t border-border-rgba rounded-none z-50 shadow-[0_-10px_35px_rgba(0,0,0,0.4)] flex items-center justify-around px-2">
       {links.map((link) => {
         const isActive = pathname === link.to;
         return (
@@ -38,7 +38,7 @@ export function BottomNav() {
           >
             {isActive && (
               <div
-                className="absolute -top-3 w-8 h-1 bg-[#FFCC00] rounded-full shadow-[0_0_15px_rgba(255,204,0,0.5)]"
+                className="absolute top-0 w-8 h-1 bg-[#FFCC00] rounded-b-full shadow-[0_0_15px_rgba(255,204,0,0.5)]"
               />
             )}
             
