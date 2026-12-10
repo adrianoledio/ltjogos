@@ -1,17 +1,24 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useAudio } from '../../context/AudioContext';
 import { db, GameConfig } from '../../data/db';
-import { 
-  ArrowLeft, Info, HelpCircle, Coins, Zap, Minus, Plus, 
-  RefreshCw, Volume2, VolumeX, X, Star, Sparkles, Trophy, 
-  Flame, ZapOff, Menu, LogOut, CheckCircle2 
+import {
+  ArrowLeft, Info, Zap, Minus, Plus,
+  RefreshCw, Volume2, VolumeX, X, Trophy,
+  Flame, Menu, LogOut
 } from 'lucide-react';
 import { ConfirmExitModal } from '../../components/ConfirmExitModal';
 import { GameAlertModal } from '../../components/GameAlertModal';
 import { GameBackgroundStage } from '../../components/GameBackgroundStage';
 import { triggerWinConfetti, triggerBigWinConfetti } from '../../lib/confetti';
+import {
+  TATTOO_FORTUNE_STUDIO_HERO,
+  LTJogosBrushLogo,
+  TattooFortuneTitle,
+  PurpleBorderRose,
+  SpinWingFiligree,
+  TattooFortuneSymbol,
+} from '../../components/games/TattooFortuneArtwork';
 
 // 5x4 Grid definition
 const ROWS = 4;
@@ -34,15 +41,15 @@ const SYMBOLS: Record<string, GameSymbol> = {
     description: 'Máquina de tatuagem premium preta e dourada',
     multiplier: [5, 15, 50],
     color: '#F5C518',
-    shadow: 'shadow-[0_0_20px_rgba(245,197,24,0.6)]'
+    shadow: 'shadow-[0_0_20px_rgba(245,197,24,0.6)]',
   },
   CALAVERA: {
     id: 'CALAVERA',
-    name: 'Calavera Neon',
-    description: 'Caveira estilizada em arte de tatuagem neon',
+    name: 'Calavera Rosa',
+    description: 'Caveira estilizada com rosa tradicional',
     multiplier: [4, 10, 30],
     color: '#00F5FF',
-    shadow: 'shadow-[0_0_20px_rgba(0,245,255,0.6)]'
+    shadow: 'shadow-[0_0_20px_rgba(0,245,255,0.6)]',
   },
   ROSE: {
     id: 'ROSE',
@@ -50,7 +57,7 @@ const SYMBOLS: Record<string, GameSymbol> = {
     description: 'Rosa tradicional de tattoo',
     multiplier: [3, 8, 20],
     color: '#FF00A8',
-    shadow: 'shadow-[0_0_20px_rgba(255,0,168,0.6)]'
+    shadow: 'shadow-[0_0_20px_rgba(255,0,168,0.6)]',
   },
   TIGER: {
     id: 'TIGER',
@@ -58,7 +65,7 @@ const SYMBOLS: Record<string, GameSymbol> = {
     description: 'Cabeça de tigre em estilo tattoo tradicional',
     multiplier: [2.5, 6, 15],
     color: '#FF7A00',
-    shadow: 'shadow-[0_0_20px_rgba(255,122,0,0.6)]'
+    shadow: 'shadow-[0_0_20px_rgba(255,122,0,0.6)]',
   },
   TATTOO_HEART: {
     id: 'TATTOO_HEART',
@@ -66,7 +73,7 @@ const SYMBOLS: Record<string, GameSymbol> = {
     description: 'Coração tradicional tatuado',
     multiplier: [2, 5, 12],
     color: '#EF4444',
-    shadow: 'shadow-[0_0_20px_rgba(239,68,68,0.6)]'
+    shadow: 'shadow-[0_0_20px_rgba(239,68,68,0.6)]',
   },
   ANCHOR: {
     id: 'ANCHOR',
@@ -74,7 +81,7 @@ const SYMBOLS: Record<string, GameSymbol> = {
     description: 'Âncora tradicional',
     multiplier: [1.5, 3.5, 8],
     color: '#3B82F6',
-    shadow: 'shadow-[0_0_15px_rgba(59,130,246,0.5)]'
+    shadow: 'shadow-[0_0_15px_rgba(59,130,246,0.5)]',
   },
   BUTTERFLY: {
     id: 'BUTTERFLY',
@@ -82,7 +89,7 @@ const SYMBOLS: Record<string, GameSymbol> = {
     description: 'Borboleta estilizada',
     multiplier: [1.2, 2.5, 6],
     color: '#A855F7',
-    shadow: 'shadow-[0_0_15px_rgba(168,85,247,0.5)]'
+    shadow: 'shadow-[0_0_15px_rgba(168,85,247,0.5)]',
   },
   SKULL_FLAME: {
     id: 'SKULL_FLAME',
@@ -90,7 +97,7 @@ const SYMBOLS: Record<string, GameSymbol> = {
     description: 'Caveira com chamas neon',
     multiplier: [1, 2, 5],
     color: '#F97316',
-    shadow: 'shadow-[0_0_15px_rgba(249,115,22,0.5)]'
+    shadow: 'shadow-[0_0_15px_rgba(249,115,22,0.5)]',
   },
   INK_BOTTLE: {
     id: 'INK_BOTTLE',
@@ -98,7 +105,7 @@ const SYMBOLS: Record<string, GameSymbol> = {
     description: 'Frasco de tinta para tatuagem',
     multiplier: [0.8, 1.5, 4],
     color: '#10B981',
-    shadow: 'shadow-[0_0_15px_rgba(16,185,129,0.5)]'
+    shadow: 'shadow-[0_0_15px_rgba(16,185,129,0.5)]',
   },
   WILD: {
     id: 'WILD',
@@ -106,7 +113,7 @@ const SYMBOLS: Record<string, GameSymbol> = {
     description: 'Coringa - máquina cercada por tinta neon',
     multiplier: [0, 0, 0],
     color: '#00D9FF',
-    shadow: 'shadow-[0_0_25px_rgba(0,217,255,0.8)]'
+    shadow: 'shadow-[0_0_25px_rgba(0,217,255,0.8)]',
   },
   BONUS: {
     id: 'BONUS',
@@ -114,13 +121,13 @@ const SYMBOLS: Record<string, GameSymbol> = {
     description: 'Ativa rodadas de Tattoo Bonus',
     multiplier: [0, 0, 0],
     color: '#7A00FF',
-    shadow: 'shadow-[0_0_25px_rgba(122,0,255,0.8)]'
+    shadow: 'shadow-[0_0_25px_rgba(122,0,255,0.8)]',
   },
   A: { id: 'A', name: 'A', description: 'Gothic A', multiplier: [0.4, 0.8, 2], color: '#FFFFFF', shadow: 'shadow-none' },
   K: { id: 'K', name: 'K', description: 'Gothic K', multiplier: [0.3, 0.6, 1.5], color: '#FFFFFF', shadow: 'shadow-none' },
   Q: { id: 'Q', name: 'Q', description: 'Gothic Q', multiplier: [0.2, 0.4, 1.2], color: '#FFFFFF', shadow: 'shadow-none' },
   J: { id: 'J', name: 'J', description: 'Gothic J', multiplier: [0.15, 0.3, 1], color: '#FFFFFF', shadow: 'shadow-none' },
-  10: { id: '10', name: '10', description: 'Gothic 10', multiplier: [0.1, 0.2, 0.8], color: '#FFFFFF', shadow: 'shadow-none' }
+  10: { id: '10', name: '10', description: 'Gothic 10', multiplier: [0.1, 0.2, 0.8], color: '#FFFFFF', shadow: 'shadow-none' },
 };
 
 // Weighted symbols array for standard generation
@@ -140,7 +147,7 @@ const SYMBOL_POOL = [
   ...Array(15).fill('K'),
   ...Array(16).fill('Q'),
   ...Array(17).fill('J'),
-  ...Array(18).fill('10')
+  ...Array(18).fill('10'),
 ];
 
 // Definition of 50 paylines
@@ -194,11 +201,19 @@ const PAYLINES = [
   [1, 0, 0, 0, 1],
   [2, 3, 3, 3, 2],
   [0, 2, 2, 2, 0],
-  [3, 1, 1, 1, 3]
+  [3, 1, 1, 1, 3],
 ];
 
+const INITIAL_GRID: string[][] = [
+  ['A', 'INK_BOTTLE', 'CALAVERA', 'TIGER', 'ROSE'],
+  ['TATTOO_MACHINE', 'WILD', 'ANCHOR', 'TATTOO_HEART', 'BUTTERFLY'],
+  ['TIGER', 'Q', 'SKULL_FLAME', 'J', 'TATTOO_MACHINE'],
+  ['ROSE', '10', 'BUTTERFLY', 'K', 'A'],
+];
+
+const SPIN_STRIP = ['TATTOO_MACHINE', 'CALAVERA', 'ROSE', 'WILD', 'A', 'K', 'Q', '10', 'TIGER', 'BONUS'];
+
 export function TattooFortune() {
-  const navigate = useNavigate();
   const { user, updateBalance } = useAuth();
   const { playSfx, isMuted, toggleMute, playGameMusic, stopGameMusic } = useAudio();
   const [gameConfig, setGameConfig] = useState<GameConfig | null>(null);
@@ -221,12 +236,7 @@ export function TattooFortune() {
 
   // Slot States
   const [bet, setBet] = useState(1.00);
-  const [grid, setGrid] = useState<string[][]>([
-    ['A', 'ROSE', 'ANCHOR', 'SKULL_FLAME', 'K'],
-    ['CALAVERA', 'WILD', 'TATTOO_HEART', 'BUTTERFLY', 'Q'],
-    ['TIGER', 'INK_BOTTLE', 'BONUS', 'ROSE', 'J'],
-    ['10', 'CALAVERA', 'A', 'K', 'TATTOO_MACHINE']
-  ]);
+  const [grid, setGrid] = useState<string[][]>(INITIAL_GRID);
   const [isSpinning, setIsSpinning] = useState(false);
   const [spinningReels, setSpinningReels] = useState<boolean[]>([false, false, false, false, false]);
   const [winAmount, setWinAmount] = useState(0);
@@ -243,189 +253,11 @@ export function TattooFortune() {
   const [showBonusCelebration, setShowBonusCelebration] = useState(false);
   const [showBigWinCelebration, setShowBigWinCelebration] = useState(false);
   const [bigWinValue, setBigWinValue] = useState(0);
-  const [characterMood, setCharacterMood] = useState<'idle' | 'spinning' | 'winning' | 'bonus'>('idle');
 
   const autoPlayRef = useRef(autoPlay);
   useEffect(() => {
     autoPlayRef.current = autoPlay;
   }, [autoPlay]);
-
-  // Symbol SVGs matching user reference mockup
-  const renderSymbolSVG = (id: string) => {
-    const color = SYMBOLS[id]?.color || '#FFFFFF';
-    switch (id) {
-      case 'TATTOO_MACHINE':
-        return (
-          <svg viewBox="0 0 100 100" className="w-[85%] h-[85%]">
-            <defs>
-              <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#FFF2A3" />
-                <stop offset="50%" stopColor="#F5C518" />
-                <stop offset="100%" stopColor="#9E7806" />
-              </linearGradient>
-            </defs>
-            <path d="M 25 30 L 75 30 L 75 40 L 60 40 L 60 70 L 40 70 L 40 40 L 25 40 Z" fill="url(#goldGrad)" stroke="#111111" strokeWidth="2" />
-            <rect x="35" y="42" width="12" height="18" fill="#111111" rx="2" />
-            <rect x="53" y="42" width="12" height="18" fill="#111111" rx="2" />
-            <path d="M 33 51 L 67 51" stroke="#EF4444" strokeWidth="2.5" />
-            <rect x="32" y="36" width="36" height="5" fill="#4B5563" />
-            <path d="M 50 65 L 50 85 L 47 88 L 47 95 L 53 95 L 53 88 Z" fill="#9CA3AF" stroke="#111" strokeWidth="1.5" />
-            <circle cx="50" cy="51" r="5" fill="#FFF" className="animate-ping" />
-            <circle cx="50" cy="95" r="3" fill={color} />
-          </svg>
-        );
-      case 'CALAVERA':
-        return (
-          <svg viewBox="0 0 100 100" className="w-[85%] h-[85%]">
-            <defs>
-              <radialGradient id="cyanGlow" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#FFF" />
-                <stop offset="50%" stopColor="#00F5FF" />
-                <stop offset="100%" stopColor="#005577" />
-              </radialGradient>
-            </defs>
-            <path d="M 30 40 C 30 20, 70 20, 70 40 C 70 55, 65 65, 60 70 L 60 82 C 60 85, 40 85, 40 82 L 40 70 C 35 65, 30 55, 30 40 Z" fill="#F3F4F6" stroke="#111111" strokeWidth="2" />
-            <line x1="45" y1="76" x2="55" y2="76" stroke="#111111" strokeWidth="2" />
-            <line x1="48" y1="72" x2="48" y2="80" stroke="#111111" strokeWidth="1.5" />
-            <line x1="52" y1="72" x2="52" y2="80" stroke="#111111" strokeWidth="1.5" />
-            <circle cx="42" cy="45" r="8" fill="url(#cyanGlow)" stroke="#111" strokeWidth="1" />
-            <circle cx="58" cy="45" r="8" fill="url(#cyanGlow)" stroke="#111" strokeWidth="1" />
-            <circle cx="42" cy="45" r="2" fill="#000" />
-            <circle cx="58" cy="45" r="2" fill="#000" />
-            <path d="M 50 52 L 47 58 L 53 58 Z" fill="#111111" />
-            <path d="M 50 22 L 53 28 L 50 34 L 47 28 Z" fill="#FF00A8" />
-          </svg>
-        );
-      case 'ROSE':
-        return (
-          <svg viewBox="0 0 100 100" className="w-[85%] h-[85%]">
-            <defs>
-              <linearGradient id="roseGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#FF66D4" />
-                <stop offset="50%" stopColor="#FF00A8" />
-                <stop offset="100%" stopColor="#800050" />
-              </linearGradient>
-            </defs>
-            <path d="M 25 35 Q 15 50, 35 45 Z" fill="#059669" stroke="#111" strokeWidth="1.5" />
-            <path d="M 75 65 Q 85 50, 65 55 Z" fill="#059669" stroke="#111" strokeWidth="1.5" />
-            <circle cx="50" cy="50" r="28" fill="url(#roseGrad)" stroke="#111" strokeWidth="2" />
-            <path d="M 32 45 C 32 30, 68 30, 68 45 C 68 60, 32 60, 32 45 Z" fill="#E11D48" stroke="#111" strokeWidth="1.5" />
-            <path d="M 40 48 C 40 38, 60 38, 60 48 C 60 58, 40 58, 40 48 Z" fill="#BE123C" stroke="#111" strokeWidth="1.5" />
-            <path d="M 47 48 Q 50 43 53 48 Q 50 53 47 48 Z" fill="#9F1239" stroke="#111" strokeWidth="1" />
-          </svg>
-        );
-      case 'TIGER':
-        return (
-          <svg viewBox="0 0 100 100" className="w-[85%] h-[85%]">
-            <defs>
-              <linearGradient id="tigerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#FFB057" />
-                <stop offset="50%" stopColor="#FF7A00" />
-                <stop offset="100%" stopColor="#B34F00" />
-              </linearGradient>
-            </defs>
-            <path d="M 22 40 C 22 15, 78 15, 78 40 C 78 65, 72 75, 50 85 C 28 75, 22 65, 22 40 Z" fill="url(#tigerGrad)" stroke="#111111" strokeWidth="2" />
-            <path d="M 25 22 L 15 8 L 32 15 Z" fill="#FF7A00" stroke="#111" strokeWidth="2" />
-            <path d="M 75 22 L 85 8 L 68 15 Z" fill="#FF7A00" stroke="#111" strokeWidth="2" />
-            <path d="M 40 68 C 40 60, 60 60, 60 68 C 60 76, 40 76, 40 68 Z" fill="#FFF" stroke="#111" strokeWidth="1.5" />
-            <polygon points="46,55 54,55 50,61" fill="#EF4444" stroke="#111" strokeWidth="1" />
-            <polygon points="32,45 44,45 40,40" fill="#F5C518" stroke="#111" strokeWidth="1.5" />
-            <polygon points="68,45 56,45 60,40" fill="#F5C518" stroke="#111" strokeWidth="1.5" />
-            <circle cx="38" cy="44" r="1.5" fill="#000" />
-            <circle cx="62" cy="44" r="1.5" fill="#000" />
-          </svg>
-        );
-      case 'TATTOO_HEART':
-        return (
-          <svg viewBox="0 0 100 100" className="w-[85%] h-[85%]">
-            <path d="M 50 35 C 50 15, 15 15, 15 45 C 15 70, 50 90, 50 90 C 50 90, 85 70, 85 45 C 85 15, 50 15, 50 35 Z" fill="#EF4444" stroke="#111" strokeWidth="2.5" />
-            <path d="M 10 50 L 90 50 L 85 62 L 15 62 Z" fill="#FFF" stroke="#111" strokeWidth="1.5" />
-            <text x="50" y="59" fill="#111" fontSize="9" fontWeight="900" textAnchor="middle" letterSpacing="1">LT JOGOS</text>
-            <path d="M 30 28 L 33 33 L 38 33 L 34 37 L 36 42 L 30 39 L 24 42 L 26 37 L 22 33 L 27 33 Z" fill="#F5C518" />
-          </svg>
-        );
-      case 'ANCHOR':
-        return (
-          <svg viewBox="0 0 100 100" className="w-[80%] h-[80%]">
-            <rect x="46" y="20" width="8" height="55" fill="#9CA3AF" stroke="#111" strokeWidth="1.5" />
-            <circle cx="50" cy="18" r="8" fill="none" stroke="#9CA3AF" strokeWidth="3" />
-            <rect x="30" y="32" width="40" height="6" fill="#6B7280" stroke="#111" strokeWidth="1.5" rx="1" />
-            <path d="M 20 50 C 20 80, 80 80, 80 50" fill="none" stroke="#9CA3AF" strokeWidth="8" strokeLinecap="round" />
-          </svg>
-        );
-      case 'BUTTERFLY':
-        return (
-          <svg viewBox="0 0 100 100" className="w-[85%] h-[85%]">
-            <path d="M 50 50 C 35 15, 10 15, 15 45 C 18 55, 30 60, 50 50 Z" fill="#D946EF" stroke="#111" strokeWidth="1.5" />
-            <path d="M 50 50 C 65 15, 90 15, 85 45 C 82 55, 70 60, 50 50 Z" fill="#D946EF" stroke="#111" strokeWidth="1.5" />
-            <ellipse cx="50" cy="50" rx="3" ry="25" fill="#111111" />
-            <circle cx="30" cy="35" r="4" fill="#00FFFF" />
-            <circle cx="70" cy="35" r="4" fill="#00FFFF" />
-          </svg>
-        );
-      case 'SKULL_FLAME':
-        return (
-          <svg viewBox="0 0 100 100" className="w-[85%] h-[85%]">
-            <defs>
-              <linearGradient id="fireGrad" x1="0%" y1="100%" x2="0%" y2="0%">
-                <stop offset="0%" stopColor="#EF4444" />
-                <stop offset="50%" stopColor="#F97316" />
-                <stop offset="100%" stopColor="#F5C518" />
-              </linearGradient>
-            </defs>
-            <path d="M 15 55 Q 30 10, 35 25 Q 50 2, 60 30 Q 75 10, 85 55 Q 50 98, 15 55 Z" fill="url(#fireGrad)" opacity="0.9" />
-            <path d="M 38 52 C 38 40, 62 40, 62 52 C 62 62, 58 68, 55 71 L 55 78 C 55 80, 45 80, 45 78 L 45 71 C 42 68, 38 62, 38 52 Z" fill="#1F2937" stroke="#111" strokeWidth="1.5" />
-            <circle cx="45" cy="53" r="3.5" fill="#EF4444" />
-            <circle cx="55" cy="53" r="3.5" fill="#EF4444" />
-          </svg>
-        );
-      case 'INK_BOTTLE':
-        return (
-          <svg viewBox="0 0 100 100" className="w-[85%] h-[85%]">
-            <rect x="36" y="38" width="28" height="46" rx="6" fill="rgba(16,185,129,0.2)" stroke="#111" strokeWidth="2" />
-            <rect x="38" y="52" width="24" height="30" rx="3" fill="#10B981" />
-            <rect x="44" y="24" width="12" height="14" fill="#374151" stroke="#111" strokeWidth="1.5" />
-            <circle cx="50" cy="64" r="5" fill="#FFF" stroke="#111" strokeWidth="1" />
-          </svg>
-        );
-      case 'WILD':
-        return (
-          <svg viewBox="0 0 100 100" className="w-[90%] h-[90%]">
-            <defs>
-              <linearGradient id="wildGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#00F5FF" />
-                <stop offset="50%" stopColor="#7A00FF" />
-                <stop offset="100%" stopColor="#FF00A8" />
-              </linearGradient>
-            </defs>
-            <circle cx="50" cy="50" r="42" fill="none" stroke="url(#wildGrad)" strokeWidth="4" strokeDasharray="6 3" className="animate-spin" style={{ animationDuration: '6s' }} />
-            <text x="50" y="56" fill="#FFF" fontSize="22" fontWeight="900" textAnchor="middle" stroke="#000" strokeWidth="2" letterSpacing="1" className="animate-pulse">WILD</text>
-            <text x="50" y="72" fill="#00FFFF" fontSize="9" fontWeight="800" textAnchor="middle" stroke="#000" strokeWidth="1">CORINGA</text>
-          </svg>
-        );
-      case 'BONUS':
-        return (
-          <svg viewBox="0 0 100 100" className="w-[90%] h-[90%]">
-            <defs>
-              <radialGradient id="bonusGlow" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#FFFF00" />
-                <stop offset="60%" stopColor="#7A00FF" />
-                <stop offset="100%" stopColor="#0F051D" />
-              </radialGradient>
-            </defs>
-            <circle cx="50" cy="50" r="40" fill="url(#bonusGlow)" stroke="#FFF" strokeWidth="2" className="animate-pulse" />
-            <path d="M 30 65 L 35 40 L 45 52 L 50 35 L 55 52 L 65 40 L 70 65 Z" fill="#F5C518" stroke="#111" strokeWidth="1.5" />
-            <text x="50" y="80" fill="#FFFF00" fontSize="15" fontWeight="900" textAnchor="middle" stroke="#111" strokeWidth="1.5" letterSpacing="0.5" className="animate-bounce">BÔNUS</text>
-          </svg>
-        );
-      default:
-        return (
-          <div className="flex items-center justify-center h-full w-full font-black text-3xl tracking-tighter" style={{ color: color, textShadow: '0 0 10px rgba(255,255,255,0.4)' }}>
-            <span className="font-serif italic">{id}</span>
-          </div>
-        );
-    }
-  };
 
   const playLocalSfx = (type: 'spin' | 'click' | 'win' | 'bonus' | 'bigwin') => {
     if (isMuted) return;
@@ -447,13 +279,13 @@ export function TattooFortune() {
 
   const triggerSpin = async () => {
     if (isSpinning) return;
-    
+
     if (!user || user.balance < bet) {
       setAutoPlay(false);
       setAlertModal({
         isOpen: true,
         message: 'Saldo insuficiente para realizar a aposta.',
-        type: 'insufficient_balance'
+        type: 'insufficient_balance',
       });
       return;
     }
@@ -462,7 +294,6 @@ export function TattooFortune() {
     setWinningPaylines([]);
     setWinningCells([]);
     setIsSpinning(true);
-    setCharacterMood('spinning');
 
     setSpinningReels([true, true, true, true, true]);
     playLocalSfx('spin');
@@ -472,7 +303,7 @@ export function TattooFortune() {
       try {
         await updateBalance(realCost, 'bet', 'tattoo-fortune', { bet });
       } catch (err) {
-        console.error("Failed to update balance for bet:", err);
+        console.error('Failed to update balance for bet:', err);
       }
     }
 
@@ -500,14 +331,13 @@ export function TattooFortune() {
 
       [0, 1, 2, 3, 4].forEach(idx => {
         setTimeout(() => {
-          setGrid(currentGrid => {
-            const nextGrid = currentGrid.map((row, rIdx) => {
+          setGrid(currentGrid =>
+            currentGrid.map((row, rIdx) => {
               const newRow = [...row];
               newRow[idx] = newGrid[rIdx][idx];
               return newRow;
-            });
-            return nextGrid;
-          });
+            })
+          );
 
           setSpinningReels(prev => {
             const next = [...prev];
@@ -521,7 +351,6 @@ export function TattooFortune() {
           }
         }, idx * (isTurbo ? 50 : 200));
       });
-
     }, isTurbo ? 300 : 1000);
   };
 
@@ -591,8 +420,6 @@ export function TattooFortune() {
 
     if (payoutTotal > 0) {
       setWinAmount(payoutTotal);
-      setCharacterMood('winning');
-
       await updateBalance(payoutTotal, 'win', 'tattoo-fortune', { bet, win: payoutTotal });
 
       if (isBonusMode) {
@@ -610,12 +437,9 @@ export function TattooFortune() {
         playLocalSfx('win');
         triggerWinConfetti();
       }
-    } else {
-      setCharacterMood('idle');
     }
 
     if (triggerBonusRound) {
-      setCharacterMood('bonus');
       playLocalSfx('bonus');
       setTimeout(() => {
         setShowBonusCelebration(true);
@@ -628,8 +452,8 @@ export function TattooFortune() {
           setTimeout(() => {
             setAlertModal({
               isOpen: true,
-              message: `BÔNUS CONCLUÍDO! Ative seu prêmio em tatuagem de R$ ${(totalBonusWins + payoutTotal).toFixed(2)} no seu estúdio parceiro de escolha ou continue jogando!`,
-              type: 'info'
+              message: `BÔNUS CONCLUÍDO! Você acumulou R$ ${(totalBonusWins + payoutTotal).toFixed(2)} em Ganhos para resgatar sua tatuagem com Lédio Tattoo!`,
+              type: 'info',
             });
             setIsBonusMode(false);
             setTotalBonusWins(0);
@@ -669,20 +493,21 @@ export function TattooFortune() {
       salonBg={gameConfig?.bgPage}
       fallbackSalonBg="/assets/aistudio/file_00000000618c820ebc9dc343f6bd10d6_68818ba1.png"
       machineBg={gameConfig?.bgContainer}
-      machineBaseClass="bg-neutral-950/85"
+      machineBaseClass="bg-[#06030e]"
+      machineScrimClass="bg-black/70"
       maxWidthClass="max-w-[440px]"
       overlays={
         <>
-          {/* 1. Menu Modal (≡): Regras, Tabela de Pagamentos e Sair */}
+          {/* 1. Menu Modal (≡): Resumo Saldo/Ganhos, Regras, Áudio e Sair */}
           {showMenuModal && (
             <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
-              <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-neutral-900 p-6 shadow-2xl relative overflow-hidden flex flex-col gap-4">
+              <div className="w-full max-w-sm rounded-3xl border border-amber-500/25 bg-neutral-900 p-6 shadow-2xl relative overflow-hidden flex flex-col gap-4">
                 <header className="flex items-center justify-between border-b border-white/10 pb-3">
                   <h3 className="font-black text-sm tracking-wider uppercase text-amber-400 flex items-center gap-2">
                     <Menu size={18} />
                     Menu Tattoo Fortune
                   </h3>
-                  <button 
+                  <button
                     onClick={() => setShowMenuModal(false)}
                     className="p-1 hover:bg-white/10 rounded-lg text-white/50 hover:text-white cursor-pointer"
                   >
@@ -690,8 +515,28 @@ export function TattooFortune() {
                   </button>
                 </header>
 
+                {/* Resumo de Saldo para Jogar vs Ganhos Acumulados */}
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="rounded-xl bg-black/50 border border-white/10 p-3">
+                    <span className="text-[10px] font-bold text-white/50 uppercase tracking-wider block">
+                      Saldo p/ Jogar
+                    </span>
+                    <span className="text-sm font-black text-amber-300 tabular-nums">
+                      R$ {Number(user?.balance || 0).toFixed(2)}
+                    </span>
+                  </div>
+                  <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/25 p-3">
+                    <span className="text-[10px] font-bold text-emerald-300/80 uppercase tracking-wider block">
+                      Ganhos Acumulados
+                    </span>
+                    <span className="text-sm font-black text-emerald-400 tabular-nums">
+                      R$ {Number(user?.earnings || 0).toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+
                 <div className="flex flex-col gap-2.5">
-                  <button 
+                  <button
                     onClick={() => { setShowMenuModal(false); setShowInfo(true); }}
                     className="w-full py-3 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-between transition-all cursor-pointer"
                   >
@@ -702,7 +547,7 @@ export function TattooFortune() {
                     <span>→</span>
                   </button>
 
-                  <button 
+                  <button
                     onClick={() => { setShowMenuModal(false); toggleMute(); }}
                     className="w-full py-3 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-between transition-all cursor-pointer"
                   >
@@ -713,7 +558,7 @@ export function TattooFortune() {
                     <span>{isMuted ? 'OFF' : 'ON'}</span>
                   </button>
 
-                  <button 
+                  <button
                     onClick={() => { setShowMenuModal(false); setShowExitModal(true); }}
                     className="w-full py-3 px-4 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 font-bold text-xs uppercase tracking-wider flex items-center justify-between transition-all cursor-pointer"
                   >
@@ -721,7 +566,7 @@ export function TattooFortune() {
                       <LogOut size={16} />
                       Sair para o Lobby
                     </span>
-                    <span>⮡</span>
+                    <span>→</span>
                   </button>
                 </div>
               </div>
@@ -741,10 +586,10 @@ export function TattooFortune() {
                 <h3 className="text-amber-300 font-extrabold text-sm uppercase tracking-wide mb-4">ATIVE SEU PRÊMIO EM TATUAGEM!</h3>
 
                 <p className="text-xs text-white/80 leading-relaxed mb-6">
-                  Você ganhou <span className="text-white font-bold">5 GIROS GRÁTIS</span> especiais na máquina de Tattoo Fortune! Todos os ganhos serão acumulados em vouchers e créditos de tatuagem.
+                  Você ganhou <span className="text-white font-bold">5 GIROS GRÁTIS</span> especiais na máquina de Tattoo Fortune! Todos os ganhos acumulam para resgate em tatuagem com Lédio Tattoo.
                 </p>
 
-                <button 
+                <button
                   onClick={startFreeSpins}
                   className="w-full py-3 rounded-2xl bg-gradient-to-r from-purple-500 to-fuchsia-600 hover:brightness-110 active:scale-95 transition-all text-white font-black text-sm uppercase tracking-widest shadow-lg shadow-purple-500/20 cursor-pointer"
                 >
@@ -768,11 +613,11 @@ export function TattooFortune() {
                 </h2>
                 <h3 className="text-white font-bold text-xs uppercase tracking-wide mb-4">MÁXIMA ARTE NA PELE!</h3>
 
-                <div className="text-4xl font-black text-amber-300 mb-6 drop-shadow-[0_2px_10px_rgba(245,197,24,0.5)] animate-bounce">
+                <div className="text-4xl font-black text-amber-300 mb-6 drop-shadow-[0_2px_10px_rgba(245,197,24,0.5)] animate-bounce tabular-nums">
                   R$ {bigWinValue.toFixed(2)}
                 </div>
 
-                <button 
+                <button
                   onClick={() => setShowBigWinCelebration(false)}
                   className="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:brightness-110 active:scale-95 transition-all text-black font-black text-sm uppercase tracking-widest shadow-lg shadow-amber-500/20 cursor-pointer"
                 >
@@ -791,7 +636,7 @@ export function TattooFortune() {
                     <Info size={16} />
                     Regras e Pagamentos
                   </h3>
-                  <button 
+                  <button
                     onClick={() => setShowInfo(false)}
                     className="p-1 hover:bg-white/10 rounded-lg text-white/50 hover:text-white cursor-pointer"
                   >
@@ -802,13 +647,13 @@ export function TattooFortune() {
                 <div className="flex-1 overflow-y-auto space-y-4 pr-1 text-xs text-white/80 leading-relaxed scrollbar-hide">
                   <div>
                     <h4 className="font-black text-white uppercase tracking-wider mb-1 text-[10px]">COMO JOGAR</h4>
-                    <p>Configure sua aposta na barra inferior (de R$ 0.5 a R$ 100) e clique no botão central para girar. O jogo possui 50 linhas ativas.</p>
+                    <p>Configure sua aposta na barra inferior (de R$ 0.50 a R$ 100.00) e clique no botão central para girar. O jogo possui 50 linhas ativas.</p>
                   </div>
 
                   <div>
                     <h4 className="font-black text-white uppercase tracking-wider mb-1 text-[10px]">PRÊMIOS EM TATUAGEM</h4>
                     <p className="text-amber-300 font-semibold bg-amber-500/5 border border-amber-500/20 rounded-lg p-2">
-                      Os prêmios na LT Jogos concedem créditos e vouchers para resgate em estúdios de tatuagem parceiros. "DEIXE SUA MARCA!"
+                      Todos os prêmios conquistados são acumulados em Ganhos e convertidos em tatuagem com Lédio Tattoo. "DEIXE SUA MARCA!"
                     </p>
                   </div>
 
@@ -831,13 +676,13 @@ export function TattooFortune() {
             </div>
           )}
 
-          <ConfirmExitModal 
+          <ConfirmExitModal
             isOpen={showExitModal}
-            onConfirm={() => window.location.href = '/app'}
+            onConfirm={() => { window.location.href = '/app'; }}
             onCancel={() => setShowExitModal(false)}
           />
 
-          <GameAlertModal 
+          <GameAlertModal
             isOpen={!!alertModal?.isOpen}
             onClose={() => setAlertModal(null)}
             message={alertModal?.message || ''}
@@ -846,267 +691,321 @@ export function TattooFortune() {
         </>
       }
     >
-      <div className="flex flex-col justify-between h-full px-4 py-2 overflow-hidden">
-        
-        {/* Top Header Row with LT JOGOS Brand */}
-        <header className="flex items-center justify-between py-1.5 border-b border-white/10">
-          <button 
-            onClick={() => setShowExitModal(true)} 
-            className="p-1.5 hover:bg-white/10 rounded-xl transition-all text-white/80 active:scale-95 cursor-pointer"
-          >
-            <ArrowLeft size={18} />
-          </button>
-          
-          <div className="flex flex-col items-center">
-            <span className="text-[9px] font-black text-amber-400 tracking-[0.25em] uppercase">LT JOGOS</span>
-            <span className="text-xs font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-fuchsia-500 to-pink-500 uppercase">
-              TATTOO FORTUNE
-            </span>
+      <div className="relative flex flex-col justify-between h-full w-full bg-[#06030e] overflow-hidden select-none">
+
+        {/* 1. TOP STUDIO HERO & FLOATING HEADER CONTROLS */}
+        <section className="relative h-[26%] min-h-[168px] max-h-[225px] shrink-0 overflow-hidden">
+          <img
+            src={TATTOO_FORTUNE_STUDIO_HERO}
+            alt="Estúdio Neon Tattoo Fortune"
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-cover object-[center_16%] brightness-105 contrast-105 pointer-events-none"
+          />
+
+          {/* Smooth atmospheric edge & bottom melt */}
+          <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-[#06030e] pointer-events-none" />
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background:
+                'radial-gradient(circle at 12% 45%, rgba(217, 70, 239, 0.18), transparent 45%), radial-gradient(circle at 88% 35%, rgba(0, 245, 255, 0.18), transparent 45%)',
+            }}
+          />
+
+          {/* Top-Left: Discreet Back Arrow + Brush LT JOGOS Logo */}
+          <div className="absolute top-2.5 left-2.5 z-20 flex items-center gap-1">
+            <button
+              onClick={() => setShowExitModal(true)}
+              aria-label="Voltar para o lobby"
+              className="w-8 h-8 rounded-full bg-black/60 hover:bg-black/85 border border-white/15 text-white/85 hover:text-white flex items-center justify-center transition-all active:scale-95 cursor-pointer backdrop-blur-sm"
+            >
+              <ArrowLeft size={16} />
+            </button>
+            <LTJogosBrushLogo />
           </div>
 
-          <div className="flex items-center gap-1">
-            <button 
-              onClick={() => setShowInfo(true)} 
-              className="p-1.5 hover:bg-white/10 rounded-xl transition-all text-white/80 active:scale-95 cursor-pointer"
-              title="Regras"
+          {/* Top-Right: Gold Circular Info (i) & Speaker Buttons */}
+          <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-2">
+            <button
+              onClick={() => { playLocalSfx('click'); setShowInfo(true); }}
+              aria-label="Informações e regras"
+              className="w-9 h-9 rounded-full border-2 border-[#f5c518] bg-gradient-to-b from-[#2b200d] to-[#0a070d] text-[#ffd43b] font-serif font-black text-base flex items-center justify-center shadow-[0_0_14px_rgba(245,197,24,0.45)] hover:brightness-110 active:scale-95 transition-all cursor-pointer"
             >
-              <HelpCircle size={18} />
+              i
             </button>
-            <button 
-              onClick={toggleMute} 
-              className="p-1.5 hover:bg-white/10 rounded-xl transition-all text-white/80 active:scale-95 cursor-pointer"
-              title="Áudio"
+            <button
+              onClick={toggleMute}
+              aria-label={isMuted ? 'Ativar áudio' : 'Silenciar áudio'}
+              className="w-9 h-9 rounded-full border-2 border-[#f5c518] bg-gradient-to-b from-[#2b200d] to-[#0a070d] text-[#ffd43b] flex items-center justify-center shadow-[0_0_14px_rgba(245,197,24,0.45)] hover:brightness-110 active:scale-95 transition-all cursor-pointer"
             >
-              {isMuted ? <VolumeX size={18} className="text-red-500" /> : <Volume2 size={18} />}
+              {isMuted ? <VolumeX size={17} className="text-red-400" /> : <Volume2 size={17} />}
             </button>
-          </div>
-        </header>
-
-        {/* Character Mascot & Studio Top Banner */}
-        <section className="flex items-center justify-between px-2 py-1 bg-gradient-to-r from-purple-950/40 via-black/60 to-purple-950/40 rounded-xl border border-white/5 my-1">
-          <div className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-amber-400 to-yellow-600 flex items-center justify-center shadow-[0_0_12px_rgba(245,197,24,0.4)]">
-              <span className="text-lg">☠</span>
-            </div>
-            <div className="flex flex-col">
-              <span className="text-[10px] font-black tracking-wider text-amber-300 uppercase">Estúdio Profissional</span>
-              <span className="text-[9px] text-white/70">MÁXIMA ARTE NA PELE</span>
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-[9px] font-bold text-emerald-400 tracking-wider">RTP 97%</span>
           </div>
         </section>
 
-        {/* Free Spins Banner if Active */}
-        {isBonusMode && (
-          <div className="bg-gradient-to-r from-purple-900/90 via-fuchsia-900/90 to-purple-900/90 border border-fuchsia-500/40 rounded-xl py-1 px-3 text-center flex items-center justify-between shadow-lg">
-            <span className="text-[9px] font-black tracking-widest text-fuchsia-400 uppercase">BÔNUS ATIVO</span>
-            <span className="text-xs font-black text-white">{freeSpinsLeft} GIROS RESTANTES</span>
-            <span className="text-[11px] font-bold text-amber-300">MULT: x{currentBonusMultiplier}</span>
-          </div>
-        )}
+        {/* 2. OVERLAPPING TATTOO FORTUNE TITLE */}
+        <div className="relative z-30 -mt-12 -mb-4 px-4 pointer-events-none shrink-0 flex flex-col items-center">
+          <TattooFortuneTitle />
 
-        {/* Golden Arched Frame Header */}
-        <div className="relative flex flex-col items-center mt-1">
-          <div className="w-full py-1.5 bg-[#2C1810]/95 rounded-t-xl border-t-2 border-x-2 border-yellow-500/80 shadow-[0_4px_15px_rgba(234,179,8,0.3)] flex items-center justify-between px-4">
-            <span className="text-[9px] font-bold text-amber-300 tracking-wider uppercase">MOLDURA DOURADA</span>
-            <div className="flex items-center gap-3">
-              <span className="text-[10px] font-black text-yellow-400">x1</span>
-              <span className="text-[10px] font-black text-white/40">x2</span>
-              <span className="text-[10px] font-black text-white/40">x3</span>
-              <span className="text-[10px] font-black text-white/40">x5</span>
+          {isBonusMode && (
+            <div className="-mt-1 mb-1 px-3 py-0.5 rounded-full bg-gradient-to-r from-purple-900/95 via-fuchsia-800/95 to-purple-900/95 border border-fuchsia-400/70 shadow-[0_0_14px_rgba(217,70,239,0.6)] flex items-center gap-2">
+              <span className="text-[9px] font-black tracking-widest text-white uppercase">
+                BÔNUS: {freeSpinsLeft} GIROS
+              </span>
+              <span className="text-[10px] font-black text-amber-300">x{currentBonusMultiplier}</span>
             </div>
-          </div>
+          )}
         </div>
 
-        {/* Center Grid Area */}
-        <main className="flex-1 flex items-center justify-center py-1">
-          <div className="relative w-full aspect-[5/4] max-w-sm rounded-b-2xl border-2 border-yellow-500/80 bg-slate-950/95 p-1.5 shadow-[0_0_35px_rgba(245,197,24,0.2)] flex flex-col justify-between overflow-hidden">
-            <div className="absolute inset-0 border border-amber-500/20 rounded-b-2xl pointer-events-none z-10" />
+        {/* 3. CENTER 5x4 ORNATE GOLD SLOT GRID */}
+        <main className="relative z-20 flex-1 min-h-0 px-3 pt-1 flex items-center justify-center">
+          <div className="relative w-full h-full max-h-[415px] flex items-center justify-center">
+            {/* Ambient Cyan / Purple Frame Glow */}
+            <div
+              className="absolute -inset-2 rounded-3xl blur-lg opacity-75 pointer-events-none"
+              style={{
+                background:
+                  'radial-gradient(circle at 10% 15%, rgba(0,245,255,0.42), transparent 40%), radial-gradient(circle at 90% 15%, rgba(0,245,255,0.42), transparent 40%), radial-gradient(circle at 0% 60%, rgba(192,38,211,0.5), transparent 45%), radial-gradient(circle at 100% 60%, rgba(192,38,211,0.5), transparent 45%)',
+              }}
+            />
 
-            <div className="flex-1 grid grid-cols-5 gap-1.5 relative overflow-hidden">
-              {[0, 1, 2, 3, 4].map((colIdx) => {
-                const isReelSpinning = spinningReels[colIdx];
-                return (
-                  <div 
-                    key={colIdx} 
-                    className={`relative h-full flex flex-col justify-around rounded-lg bg-black/70 border border-white/[0.05] overflow-hidden ${
-                      isReelSpinning ? 'animate-pulse' : ''
-                    }`}
-                  >
-                    {isReelSpinning ? (
-                      <div className="absolute inset-0 flex flex-col items-center justify-around h-[300%] animate-spin-reels">
-                        {['TATTOO_MACHINE', 'CALAVERA', 'ROSE', 'WILD', 'A', 'K', 'Q', '10', 'TATTOO_HEART', 'BONUS'].map((sym, symIdx) => (
-                          <div key={symIdx} className="w-full aspect-square flex items-center justify-center opacity-40 blur-[1px]">
-                            {renderSymbolSVG(sym)}
+            {/* Flanking Purple Roses on Left & Right Outer Borders */}
+            <div className="absolute -left-3.5 top-1/2 -translate-y-1/2 z-30 flex flex-col gap-5 pointer-events-none">
+              <PurpleBorderRose side="left" variant="purple" />
+              <PurpleBorderRose side="left" variant="purple" />
+              <PurpleBorderRose side="left" variant="purple" />
+            </div>
+            <div className="absolute -right-3.5 top-1/2 -translate-y-1/2 z-30 flex flex-col gap-5 pointer-events-none">
+              <PurpleBorderRose side="right" variant="purple" />
+              <PurpleBorderRose side="right" variant="purple" />
+              <PurpleBorderRose side="right" variant="purple" />
+            </div>
+
+            {/* Ornate Metallic Gold Outer Bezel */}
+            <div className="relative w-full h-full p-[4px] rounded-2xl bg-gradient-to-b from-[#fff5b8] via-[#e2a919] to-[#875804] shadow-[0_0_25px_rgba(245,197,24,0.28)]">
+              <div className="w-full h-full p-[2px] rounded-[13px] bg-gradient-to-b from-[#5e3b03] via-[#f5c518]/50 to-[#3d2501]">
+                {/* Inner Dark 5-Column Reel Cavity */}
+                <div className="relative w-full h-full rounded-[11px] bg-[#04050a] grid grid-cols-5 overflow-hidden">
+                  {[0, 1, 2, 3, 4].map((colIdx) => {
+                    const isReelSpinning = spinningReels[colIdx];
+                    return (
+                      <div
+                        key={colIdx}
+                        className="relative h-full bg-gradient-to-b from-[#0b0d18] via-[#04050a] to-[#0a0612] border-r border-[#d49e1c]/45 last:border-r-0 overflow-hidden"
+                      >
+                        {isReelSpinning ? (
+                          <div className="absolute inset-0 flex flex-col items-center justify-around h-[260%] animate-spin-reels opacity-60 blur-[1px]">
+                            {SPIN_STRIP.map((sym, symIdx) => (
+                              <div key={symIdx} className="w-full h-[10%] flex items-center justify-center p-1">
+                                <TattooFortuneSymbol id={sym} />
+                              </div>
+                            ))}
                           </div>
-                        ))}
+                        ) : (
+                          <div className="grid grid-rows-4 h-full w-full">
+                            {[0, 1, 2, 3].map((rowIdx) => {
+                              const symbolId = grid[rowIdx][colIdx];
+                              const isWinner = winningCells.some(cell => cell.r === rowIdx && cell.c === colIdx);
+
+                              return (
+                                <div
+                                  key={rowIdx}
+                                  className={`relative w-full h-full flex items-center justify-center p-1 transition-all duration-150 ${
+                                    isWinner
+                                      ? 'bg-gradient-to-b from-amber-400/25 via-fuchsia-500/20 to-amber-400/25 scale-[1.04] z-20 shadow-[inset_0_0_16px_rgba(245,197,24,0.55)] ring-1 ring-amber-400/80 rounded-sm'
+                                      : ''
+                                  }`}
+                                >
+                                  <TattooFortuneSymbol id={symbolId} />
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
-                    ) : (
-                      [0, 1, 2, 3].map((rowIdx) => {
-                        const symbolId = grid[rowIdx][colIdx];
-                        const isWinner = winningCells.some(cell => cell.r === rowIdx && cell.c === colIdx);
-                        const isWild = symbolId === 'WILD';
-                        const isBonus = symbolId === 'BONUS';
-
-                        return (
-                          <div 
-                            key={rowIdx} 
-                            className={`relative flex items-center justify-center aspect-square rounded-md transition-all duration-150 ${
-                              isWinner 
-                                ? 'bg-gradient-to-b from-amber-500/30 to-pink-500/30 scale-105 border border-amber-400 z-20 shadow-[0_0_15px_rgba(245,197,24,0.6)]' 
-                                : isWild 
-                                  ? 'border border-cyan-500/20' 
-                                  : isBonus 
-                                    ? 'border border-purple-500/20' 
-                                    : 'border border-transparent'
-                            }`}
-                          >
-                            {renderSymbolSVG(symbolId)}
-                            {isWinner && (
-                              <div className="absolute inset-0 bg-white/10 rounded-md mix-blend-overlay animate-ping" />
-                            )}
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
-                );
-              })}
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           </div>
         </main>
 
-        {/* Win / Feedback Banner */}
-        <section className="h-8 flex items-center justify-center text-center my-1">
-          {winAmount > 0 ? (
-            <div className="flex items-center gap-2 bg-gradient-to-r from-amber-900/80 to-pink-900/80 border border-amber-500/40 rounded-full py-1 px-5 shadow-[0_0_15px_rgba(245,197,24,0.3)] animate-pulse">
-              <Trophy size={14} className="text-amber-400 fill-amber-400" />
-              <span className="text-[9px] font-black tracking-widest text-white">GANHO:</span>
-              <span className="text-xs font-black text-amber-300">R$ {winAmount.toFixed(2)}</span>
+        {/* 4. HUD BAR: 3 GOLD-BORDERED CAPSULES (SALDO | APOSTA [-/+] | ÚLTIMO GANHO) */}
+        <section className="relative z-20 shrink-0 px-3 pt-2 pb-1">
+          <div className="grid grid-cols-[1fr_1.22fr_1fr] gap-2 items-stretch">
+            {/* Capsule 1: SALDO */}
+            <div className="p-[1.5px] rounded-xl bg-gradient-to-b from-[#ffe985] via-[#d99d14] to-[#7a5003] shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
+              <div className="h-full rounded-[10.5px] bg-gradient-to-b from-[#17121e] to-[#050408] px-1.5 py-1.5 flex flex-col items-center justify-center text-center">
+                <span className="text-[8.5px] font-black tracking-wider text-white/90 uppercase leading-none">
+                  SALDO
+                </span>
+                <span className="text-[12.5px] font-black text-white tabular-nums mt-0.5 truncate max-w-full leading-tight">
+                  R$ {Number(user?.balance || 0).toFixed(2)}
+                </span>
+              </div>
             </div>
-          ) : isBonusMode ? (
-            <span className="text-[11px] font-bold text-fuchsia-400 tracking-wider animate-pulse uppercase">
-              Bônus Acumulado: R$ {totalBonusWins.toFixed(2)}
-            </span>
-          ) : (
-            <span className="text-[10px] font-bold text-white/50 tracking-widest uppercase">
-              FAÇA SUA APOSTA E DEIXE SUA MARCA
-            </span>
-          )}
+
+            {/* Capsule 2: APOSTA with [-] and [+] */}
+            <div className="p-[1.5px] rounded-xl bg-gradient-to-b from-[#ffe985] via-[#d99d14] to-[#7a5003] shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
+              <div className="h-full rounded-[10.5px] bg-gradient-to-b from-[#17121e] to-[#050408] px-1.5 py-1 flex items-center justify-between gap-1">
+                <button
+                  onClick={() => handleBetChange('down')}
+                  disabled={isSpinning || isBonusMode}
+                  aria-label="Diminuir aposta"
+                  className="w-7 h-7 rounded-md bg-gradient-to-b from-[#35323e] to-[#17141d] border border-white/20 hover:brightness-110 active:scale-95 disabled:opacity-35 text-white flex items-center justify-center shrink-0 cursor-pointer transition-all"
+                >
+                  <Minus size={14} strokeWidth={3} />
+                </button>
+                <div className="flex flex-col items-center justify-center min-w-0">
+                  <span className="text-[8.5px] font-black tracking-wider text-white/90 uppercase leading-none">
+                    APOSTA
+                  </span>
+                  <span className="text-[12.5px] font-black text-[#ffd43b] tabular-nums mt-0.5 whitespace-nowrap leading-tight">
+                    R$ {bet.toFixed(2)}
+                  </span>
+                </div>
+                <button
+                  onClick={() => handleBetChange('up')}
+                  disabled={isSpinning || isBonusMode}
+                  aria-label="Aumentar aposta"
+                  className="w-7 h-7 rounded-md bg-gradient-to-b from-[#35323e] to-[#17141d] border border-white/20 hover:brightness-110 active:scale-95 disabled:opacity-35 text-white flex items-center justify-center shrink-0 cursor-pointer transition-all"
+                >
+                  <Plus size={14} strokeWidth={3} />
+                </button>
+              </div>
+            </div>
+
+            {/* Capsule 3: ÚLTIMO GANHO */}
+            <div className="p-[1.5px] rounded-xl bg-gradient-to-b from-[#ffe985] via-[#d99d14] to-[#7a5003] shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
+              <div className="h-full rounded-[10.5px] bg-gradient-to-b from-[#17121e] to-[#050408] px-1.5 py-1.5 flex flex-col items-center justify-center text-center">
+                <span className="text-[8px] font-black tracking-wide text-white/90 uppercase leading-none whitespace-nowrap">
+                  ÚLTIMO GANHO
+                </span>
+                <span
+                  className={`text-[12.5px] font-black tabular-nums mt-0.5 truncate max-w-full leading-tight ${
+                    winAmount > 0 ? 'text-[#ffd43b]' : 'text-white'
+                  }`}
+                >
+                  R$ {winAmount > 0 ? winAmount.toFixed(2) : '0.00'}
+                </span>
+              </div>
+            </div>
+          </div>
         </section>
 
-        {/* Balance & Cumulative Earnings HUD */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-black/60 border border-white/10 rounded-2xl p-2.5 backdrop-blur-md">
-          <div className="flex flex-col">
-            <span className="text-[8px] font-bold text-white/50 tracking-wider uppercase">SALDO</span>
-            <span className="text-[12px] font-extrabold text-cyan-400 font-mono truncate">
-              R$ {Number(user?.balance || 0).toFixed(2)}
-            </span>
+        {/* 5. ORNATE PURPLE-ROSE & GOLD BOTTOM CONTROL DOCK */}
+        <footer className="relative z-20 shrink-0 px-3 pt-2 pb-3 bg-gradient-to-t from-[#19042a] via-[#10031c]/95 to-transparent overflow-visible">
+          {/* Bottom Corner Decorative Crimson Roses & Purple Glow */}
+          <div
+            className="absolute inset-x-0 bottom-0 h-16 pointer-events-none opacity-80"
+            style={{
+              background:
+                'radial-gradient(circle at 50% 80%, rgba(168, 85, 247, 0.35), transparent 60%), radial-gradient(circle at 10% 100%, rgba(225, 29, 72, 0.3), transparent 35%), radial-gradient(circle at 90% 100%, rgba(225, 29, 72, 0.3), transparent 35%)',
+            }}
+          />
+          <div className="absolute -left-2 -bottom-2 pointer-events-none opacity-90">
+            <PurpleBorderRose side="left" variant="crimson" />
           </div>
-          <div className="flex flex-col sm:border-l sm:border-white/10 sm:pl-2">
-            <span className="text-[8px] font-bold text-emerald-400/80 tracking-wider uppercase">GANHOS</span>
-            <span className="text-[12px] font-extrabold text-emerald-400 font-mono truncate">
-              R$ {Number(user?.earnings || 0).toFixed(2)}
-            </span>
+          <div className="absolute -right-2 -bottom-2 pointer-events-none opacity-90">
+            <PurpleBorderRose side="right" variant="crimson" />
           </div>
-          <div className="flex flex-col sm:border-l sm:border-white/10 sm:pl-2">
-            <span className="text-[8px] font-bold text-white/50 tracking-wider uppercase">APOSTA</span>
-            <span className="text-[12px] font-extrabold text-amber-400 font-mono">
-              R$ {bet.toFixed(2)}
-            </span>
-          </div>
-          <div className="flex flex-col sm:border-l sm:border-white/10 sm:pl-2">
-            <span className="text-[8px] font-bold text-white/50 tracking-wider uppercase">PRÊMIO</span>
-            <span className="text-[12px] font-extrabold text-yellow-300 font-mono truncate">
-              R$ {winAmount > 0 ? winAmount.toFixed(2) : '0.00'}
-            </span>
-          </div>
-        </div>
 
-        {/* Footer Area Controls & Menu */}
-        <footer className="flex flex-col gap-2 pt-1">
-          {!isBonusMode ? (
-            <div className="flex items-center justify-between gap-2">
-              {/* Bet Adjusters (- / +) */}
-              <div className="flex items-center gap-1 bg-neutral-900 border border-white/10 rounded-2xl p-1">
-                <button 
-                  onClick={() => handleBetChange('down')}
-                  disabled={isSpinning}
-                  className="p-2 hover:bg-white/10 rounded-xl transition-all text-white/80 active:scale-95 disabled:opacity-30 cursor-pointer"
-                >
-                  <Minus size={14} />
-                </button>
-                <span className="text-[11px] font-black min-w-[42px] text-center text-white font-mono">
-                  R$ {bet.toFixed(1)}
-                </span>
-                <button 
-                  onClick={() => handleBetChange('up')}
-                  disabled={isSpinning}
-                  className="p-2 hover:bg-white/10 rounded-xl transition-all text-white/80 active:scale-95 disabled:opacity-30 cursor-pointer"
-                >
-                  <Plus size={14} />
-                </button>
-              </div>
+          <div className="relative z-10 flex items-center justify-between gap-1.5">
+            {/* 1. TURBO */}
+            <button
+              onClick={() => { playLocalSfx('click'); setIsTurbo(prev => !prev); }}
+              aria-label="Modo Turbo"
+              className={`w-12 h-12 rounded-full border-2 flex flex-col items-center justify-center transition-all active:scale-95 cursor-pointer shrink-0 ${
+                isTurbo
+                  ? 'border-[#fff2a3] bg-gradient-to-b from-amber-500/35 to-[#160624] text-[#ffd43b] shadow-[0_0_16px_rgba(245,197,24,0.65)]'
+                  : 'border-[#e8b923] bg-gradient-to-b from-[#1f1329] to-[#08040e] text-[#f5c518] shadow-[0_0_10px_rgba(0,0,0,0.8)] hover:brightness-110'
+              }`}
+            >
+              <Zap size={17} className={isTurbo ? 'fill-[#ffd43b]' : 'fill-[#f5c518]/80'} />
+              <span className="text-[7.5px] font-black tracking-wider uppercase leading-none mt-0.5 text-white">
+                TURBO
+              </span>
+            </button>
 
-              {/* Middle Main Spin Button */}
-              <div className="flex items-center justify-center relative flex-1">
-                <div className="absolute -inset-1 bg-gradient-to-r from-cyan-400 via-fuchsia-500 to-amber-400 rounded-full blur-md opacity-60 animate-pulse pointer-events-none" />
-                <button 
-                  onClick={triggerSpin}
-                  disabled={isSpinning}
-                  className="relative w-16 h-16 rounded-full bg-gradient-to-r from-cyan-400 via-fuchsia-500 to-pink-500 hover:brightness-110 active:scale-95 transition-all text-black flex items-center justify-center shadow-lg disabled:brightness-90 disabled:pointer-events-none cursor-pointer"
-                >
-                  <RefreshCw size={22} className={`text-black font-bold ${isSpinning ? 'animate-spin' : ''}`} />
-                </button>
-              </div>
+            {/* 2. AUTO */}
+            <button
+              onClick={() => { playLocalSfx('click'); setAutoPlay(prev => !prev); }}
+              aria-label="Giro Automático"
+              className={`w-12 h-12 rounded-full border-2 flex flex-col items-center justify-center transition-all active:scale-95 cursor-pointer shrink-0 ${
+                autoPlay
+                  ? 'border-[#00F5FF] bg-gradient-to-b from-cyan-500/30 to-[#0e0720] text-[#00F5FF] shadow-[0_0_16px_rgba(0,245,255,0.65)]'
+                  : 'border-[#e8b923] bg-gradient-to-b from-[#1f1329] to-[#08040e] text-[#f5c518] shadow-[0_0_10px_rgba(0,0,0,0.8)] hover:brightness-110'
+              }`}
+            >
+              <RefreshCw size={16} className={autoPlay ? 'animate-spin' : ''} strokeWidth={2.5} />
+              <span className="text-[7.5px] font-black tracking-wider uppercase leading-none mt-0.5 text-white">
+                AUTO
+              </span>
+            </button>
 
-              {/* Right Utility Controls: Turbo, Auto & Menu (≡) */}
-              <div className="flex items-center gap-1.5">
-                <button 
-                  onClick={() => setIsTurbo(prev => !prev)}
-                  className={`p-2.5 rounded-2xl border transition-all flex items-center justify-center cursor-pointer ${
-                    isTurbo 
-                      ? 'bg-amber-400 border-amber-400 text-black shadow-[0_0_10px_rgba(245,197,24,0.4)]' 
-                      : 'bg-neutral-900 border-white/10 text-white/60 hover:text-white'
-                  }`}
-                  title="Turbo"
+            {/* 3. CENTER OVERSIZED WINGED SPIN ORB */}
+            <div className="relative flex items-center justify-center flex-1 max-w-[144px] h-[74px]">
+              <SpinWingFiligree />
+              <button
+                onClick={triggerSpin}
+                disabled={isSpinning}
+                aria-label="Girar rolos"
+                className="relative z-10 w-[72px] h-[72px] rounded-full p-[3.5px] bg-gradient-to-b from-[#00F5FF] via-[#A855F7] to-[#FF00A8] shadow-[0_0_24px_rgba(168,85,247,0.85)] hover:brightness-110 active:scale-95 transition-all disabled:opacity-90 cursor-pointer flex items-center justify-center"
+              >
+                <div
+                  className="w-full h-full rounded-full flex items-center justify-center border-2 border-[#f5c518]/80 relative overflow-hidden"
+                  style={{
+                    background:
+                      'radial-gradient(circle at 50% 40%, #9333EA 0%, #4C1D95 58%, #1E073B 100%)',
+                  }}
                 >
-                  {isTurbo ? <Zap size={16} /> : <ZapOff size={16} />}
-                </button>
-                <button 
-                  onClick={() => setAutoPlay(prev => !prev)}
-                  className={`px-2.5 py-2.5 rounded-2xl border transition-all text-[10px] font-black uppercase tracking-wider flex items-center justify-center cursor-pointer ${
-                    autoPlay 
-                      ? 'bg-cyan-500 border-cyan-500 text-black shadow-[0_0_10px_rgba(6,182,212,0.4)]' 
-                      : 'bg-neutral-900 border-white/10 text-white/60 hover:text-white'
-                  }`}
-                  title="Auto"
-                >
-                  AUTO
-                </button>
-                <button 
-                  onClick={() => setShowMenuModal(true)}
-                  className="p-2.5 rounded-2xl border border-white/10 bg-neutral-900 text-white/80 hover:text-white transition-all cursor-pointer flex items-center justify-center"
-                  title="Menu"
-                >
-                  <Menu size={16} />
-                </button>
-              </div>
+                  <svg
+                    viewBox="0 0 48 48"
+                    className={`w-10 h-10 text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.8)] ${
+                      isSpinning ? 'animate-spin' : ''
+                    }`}
+                  >
+                    <path
+                      d="M 12 20 A 13 13 0 0 1 35 16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="4.2"
+                      strokeLinecap="round"
+                    />
+                    <polygon points="37,9 39,20 28,18" fill="currentColor" />
+                    <path
+                      d="M 36 28 A 13 13 0 0 1 13 32"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="4.2"
+                      strokeLinecap="round"
+                    />
+                    <polygon points="11,39 9,28 20,30" fill="currentColor" />
+                  </svg>
+                </div>
+              </button>
             </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center gap-1 py-3 px-4 rounded-2xl bg-gradient-to-r from-purple-950/90 via-black to-purple-950/90 border border-fuchsia-500/40 shadow-[0_0_20px_rgba(217,70,239,0.25)] animate-pulse">
-              <span className="text-[9px] font-black tracking-widest text-fuchsia-400 uppercase">RODADAS GRÁTIS ATIVAS</span>
-              <div className="flex items-center gap-3">
-                <span className="text-sm font-black text-white">{freeSpinsLeft} RESTANTES</span>
-                <span className="text-xs font-extrabold text-amber-300">MULT: x{currentBonusMultiplier}</span>
-              </div>
-            </div>
-          )}
+
+            {/* 4. AUDIO MUTE/UNMUTE */}
+            <button
+              onClick={toggleMute}
+              aria-label={isMuted ? 'Ativar áudio' : 'Silenciar áudio'}
+              className="w-12 h-12 rounded-full border-2 border-[#e8b923] bg-gradient-to-b from-[#1f1329] to-[#08040e] text-[#ffd43b] flex items-center justify-center shadow-[0_0_10px_rgba(0,0,0,0.8)] hover:brightness-110 active:scale-95 transition-all cursor-pointer shrink-0"
+            >
+              {isMuted ? <VolumeX size={19} className="text-red-400" /> : <Volume2 size={19} />}
+            </button>
+
+            {/* 5. MENU (≡) */}
+            <button
+              onClick={() => { playLocalSfx('click'); setShowMenuModal(true); }}
+              aria-label="Menu do jogo"
+              className="w-12 h-12 rounded-full border-2 border-[#e8b923] bg-gradient-to-b from-[#1f1329] to-[#08040e] text-[#ffd43b] flex items-center justify-center shadow-[0_0_10px_rgba(0,0,0,0.8)] hover:brightness-110 active:scale-95 transition-all cursor-pointer shrink-0"
+            >
+              <Menu size={20} strokeWidth={2.6} />
+            </button>
+          </div>
         </footer>
-
       </div>
     </GameBackgroundStage>
   );
