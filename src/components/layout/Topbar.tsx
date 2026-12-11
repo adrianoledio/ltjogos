@@ -19,7 +19,14 @@ import {
   Settings, 
   Coins,
   Sun,
-  Moon
+  Moon,
+  Gift,
+  Home,
+  Dice5,
+  Flame,
+  Trophy,
+  Star,
+  Search
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -39,85 +46,151 @@ export function Topbar() {
 
   return (
     <>
-      <header className="fixed top-0 w-full max-w-md left-1/2 -translate-x-1/2 h-16 glass-panel z-50 flex items-center justify-between px-4 shadow-2xl border-b border-border-rgba">
-        <div className="flex items-center gap-3">
+      <header className="fixed top-0 left-0 w-full h-16 bg-[#080c18]/95 backdrop-blur-xl z-50 flex items-center justify-between px-3 sm:px-4 lg:px-6 shadow-2xl border-b border-white/5">
+        {/* Left Zone: Hamburger (mobile), Logo LT JOGOS, and Gift Promo */}
+        <div className="flex items-center gap-2.5 sm:gap-3">
           <button 
             id="menu-drawer-btn"
             onClick={handleMenuClick}
-            className="w-10 h-10 flex items-center justify-center rounded-xl bg-surface-card text-text-muted hover:text-text-main hover:bg-surface-card/85 transition-all border border-border-rgba active:scale-95"
+            className="lg:hidden w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-xl bg-surface-card text-text-muted hover:text-text-main hover:bg-surface-card/85 transition-all border border-border-rgba active:scale-95"
+            aria-label="Abrir menu"
           >
             <Menu size={20} />
           </button>
+          
           <Link 
             to="/app" 
             onClick={(e) => {
               e.preventDefault();
               window.location.href = '/app';
             }}
-            className="relative group"
+            className="flex items-center gap-2 relative group"
           >
-            <span className="text-xl font-black tracking-tighter text-text-main">
-              LT<span className="text-brand-primary">JOGOS</span>
-            </span>
-            <div className="absolute -bottom-1 left-0 w-full h-0.5 bg-gradient-to-r from-brand-primary to-brand-secondary scale-x-0 group-hover:scale-x-100 transition-transform origin-left" />
+            {/* LT Brush Badge */}
+            <div className="flex items-center gap-1">
+              <span className="text-xl sm:text-2xl font-black italic tracking-tighter text-red-600 bg-black/80 px-1.5 py-0.5 rounded border border-red-600/30 drop-shadow">
+                LT
+              </span>
+              <span className="text-xl sm:text-2xl font-black uppercase tracking-tight text-white group-hover:text-brand-primary transition-colors">
+                JOGOS
+              </span>
+            </div>
           </Link>
+
+          {/* Promo Gift Button (Bet7k style) */}
+          <button
+            onClick={() => {
+              toast.success('Bônus Ativo! Convide amigos e ganhe créditos de tatuagem.');
+            }}
+            title="Promoções e Bônus"
+            className="hidden sm:flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400/15 to-amber-600/10 border border-amber-400/30 text-amber-300 hover:text-amber-200 hover:border-amber-400/50 transition-all cursor-pointer shadow-sm hover:scale-105 active:scale-95"
+          >
+            <Gift size={16} />
+          </button>
         </div>
 
+        {/* Center Zone (Desktop Only - Bet7k style nav links) */}
+        <nav className="hidden lg:flex items-center gap-6 text-xs font-bold text-slate-300">
+          <Link
+            to="/app"
+            className="flex items-center gap-2 hover:text-white transition-colors py-1 px-2 rounded-lg hover:bg-white/5"
+          >
+            <Home size={15} className="text-brand-primary" />
+            <span>Início</span>
+          </Link>
+
+          <Link
+            to="/app?cat=slots"
+            className="flex items-center gap-2 hover:text-white transition-colors py-1 px-2 rounded-lg hover:bg-white/5"
+          >
+            <Flame size={15} className="text-emerald-400" />
+            <span>Slots</span>
+          </Link>
+
+          <Link
+            to="/app?cat=roletas"
+            className="flex items-center gap-2 hover:text-white transition-colors py-1 px-2 rounded-lg hover:bg-white/5"
+          >
+            <Dice5 size={15} className="text-amber-400" />
+            <span>Roletas</span>
+          </Link>
+
+          <Link
+            to="/app/events"
+            className="flex items-center gap-2 hover:text-white transition-colors py-1 px-2 rounded-lg hover:bg-white/5"
+          >
+            <Trophy size={15} className="text-purple-400" />
+            <span>Torneios</span>
+          </Link>
+
+          <Link
+            to="/app/referral"
+            className="flex items-center gap-2 hover:text-white transition-colors py-1 px-2 rounded-lg hover:bg-white/5"
+          >
+            <Star size={15} className="text-cyan-400" />
+            <span>Indique e Ganhe</span>
+          </Link>
+        </nav>
+
+        {/* Right Zone: User balances / Auth */}
         <div className="flex items-center gap-2">
           {user ? (
-            <>
-              <Link 
-                to="/app/wallet"
-                id="deposit-button"
-                className="flex items-center gap-2 bg-surface-card border border-border-rgba pl-2.5 pr-1 py-1 rounded-2xl hover:border-brand-primary/30 transition-all group"
-              >
-                <div className="flex items-center gap-2 mr-0.5">
-                  <div className="flex flex-col items-end leading-none">
-                    <span className="text-[7px] text-text-muted opacity-80 font-bold uppercase tracking-wider">Saldo</span>
-                    <span className="font-display font-bold text-[11px] sm:text-xs text-brand-primary tabular-nums group-hover:text-text-main transition-colors">
-                      R$ {Number(user.balance || 0).toFixed(2)}
-                    </span>
-                  </div>
-                  <div className="w-px h-5 bg-border-rgba" />
-                  <div className="flex flex-col items-end leading-none">
-                    <span className="text-[7px] text-emerald-400/90 font-bold uppercase tracking-wider">Ganhos</span>
-                    <span className="font-display font-bold text-[11px] sm:text-xs text-emerald-400 tabular-nums transition-colors">
-                      R$ {Number(user.earnings || 0).toFixed(2)}
-                    </span>
-                  </div>
+            <Link 
+              to="/app/wallet"
+              id="deposit-button"
+              className="flex items-center gap-2 bg-surface-card border border-border-rgba pl-2.5 pr-1 py-1 rounded-2xl hover:border-brand-primary/30 transition-all group"
+            >
+              <div className="flex items-center gap-2 mr-0.5">
+                <div className="flex flex-col items-end leading-none">
+                  <span className="text-[7px] text-text-muted opacity-80 font-bold uppercase tracking-wider">Saldo</span>
+                  <span className="font-display font-bold text-[11px] sm:text-xs text-brand-primary tabular-nums group-hover:text-text-main transition-colors">
+                    R$ {Number(user.balance || 0).toFixed(2)}
+                  </span>
                 </div>
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-black shadow-lg shadow-brand-primary/20 shrink-0">
-                  <Wallet size={14} />
+                <div className="w-px h-5 bg-border-rgba" />
+                <div className="flex flex-col items-end leading-none">
+                  <span className="text-[7px] text-emerald-400/90 font-bold uppercase tracking-wider">Ganhos</span>
+                  <span className="font-display font-bold text-[11px] sm:text-xs text-emerald-400 tabular-nums transition-colors">
+                    R$ {Number(user.earnings || 0).toFixed(2)}
+                  </span>
                 </div>
-              </Link>
-              
-            </>
+              </div>
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-black shadow-lg shadow-brand-primary/20 shrink-0">
+                <Wallet size={14} />
+              </div>
+            </Link>
           ) : (
             <div className="flex items-center gap-2">
-              <Link to="/login" className="px-4 py-2 text-xs font-bold text-text-muted hover:text-text-main transition-colors">
-                ENTRAR
+              <Link 
+                to="/login" 
+                className="px-3.5 py-2 text-xs font-bold text-slate-300 hover:text-white transition-colors"
+              >
+                Entrar
               </Link>
-              <Link to="/register" className="btn-primary py-2 px-4 text-xs">
-                REGISTRAR
+              <Link 
+                to="/register" 
+                className="px-4 py-2 rounded-xl bg-[#d2ff00] hover:bg-[#c2ee00] text-black font-black text-xs uppercase tracking-wider shadow-md shadow-[#d2ff00]/20 transition-all active:scale-95"
+              >
+                Registro
               </Link>
             </div>
           )}
         </div>
       </header>
 
-      {/* Hamburger Drawer Side Menu Container - Absolute relative to the parent max-w-md frame */}
+      {/* Hamburger Drawer Side Menu Container - Fixed for overlay */}
       <AnimatePresence>
         {isMenuOpen && (
           <>
             {/* Backdrop Overlay */}
             <div 
               onClick={closeMenu}
-              className="absolute inset-0 bg-black/60 backdrop-blur-sm z-[99] cursor-pointer"
+              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[99] cursor-pointer"
             />
 
             {/* Sidebar Drawer */}
             <div 
-              className="absolute left-0 top-0 bottom-0 w-[290px] bg-surface-card border-r border-border-rgba z-[100] flex flex-col shadow-[10px_0_50px_rgba(0,0,0,0.5)] overflow-hidden"
+              className="fixed left-0 top-0 bottom-0 w-[290px] bg-surface-card border-r border-border-rgba z-[100] flex flex-col shadow-[10px_0_50px_rgba(0,0,0,0.5)] overflow-hidden"
             >
               {/* Drawer Header */}
               <div className="p-4 border-b border-border-rgba bg-gradient-to-b from-brand-primary/5 to-transparent flex items-center justify-between">

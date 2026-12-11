@@ -11,6 +11,7 @@ import { GameLoader } from '../../components/GameLoader';
 import { ConfirmExitModal } from '../../components/ConfirmExitModal';
 import { GameAlertModal } from '../../components/GameAlertModal';
 import { GameBackgroundStage } from '../../components/GameBackgroundStage';
+import { StandardGameHeader } from '../../components/games/StandardGameHeader';
 import { triggerWinConfetti, triggerBigWinConfetti } from '../../lib/confetti';
 
 // Symbol structures
@@ -509,7 +510,9 @@ export function YakuzaInk() {
       salonBg={gameConfig?.bgPage}
       fallbackSalonBg="/assets/aistudio/Yakuza-Ink_6982285e.jpg"
       machineBg={gameConfig?.bgContainer}
-      machineBaseClass="bg-[#08050e]/95"
+      fallbackMachineBg="/assets/aistudio/Yakuza-Ink_6982285e.jpg"
+      machineBaseClass="bg-[#08050e]/30"
+      machineScrimClass="bg-gradient-to-b from-black/45 via-black/20 to-black/65"
       maxWidthClass="max-w-[440px]"
       overlays={
         <>
@@ -615,58 +618,33 @@ export function YakuzaInk() {
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-blue-900/10 via-transparent to-transparent pointer-events-none" />
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_bottom,_var(--tw-gradient-stops))] from-pink-900/10 via-transparent to-transparent pointer-events-none" />
 
-      {/* Header */}
-      <header className="p-3 bg-black/40 border-b border-white/5 backdrop-blur-md flex items-center justify-between relative z-10">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => setShowExitModal(true)}
-            className="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center transition-all border border-white/10 text-white/70 hover:text-white cursor-pointer"
-          >
-            <ArrowLeft size={16} />
-          </button>
-          <div>
-            <h1 className="text-sm md:text-base font-black tracking-wider uppercase bg-gradient-to-r from-blue-400 via-amber-400 to-pink-500 bg-clip-text text-transparent">
-              Yakuza Ink
-            </h1>
-            <p className="text-[9px] font-bold text-white/50 uppercase tracking-widest">Tiger vs Dragon</p>
+      {/* Top Header Bar padronizado para todos os jogos */}
+      <StandardGameHeader
+        onExit={() => setShowExitModal(true)}
+        onInfo={() => setShowInfo(true)}
+        isMuted={soundMuted}
+        onToggleMute={() => setSoundMuted(!soundMuted)}
+        gameTitle="Yakuza Ink"
+      />
+
+      {/* Balance & Earnings Display Strip */}
+      <div className="flex items-center justify-center px-4 py-1 z-10">
+        <div className="px-3 py-1 rounded-full bg-black/60 border border-amber-500/30 flex items-center gap-3 shadow-inner">
+          <div className="flex items-center gap-1.5">
+            <span className="text-[7.5px] font-bold uppercase text-amber-400/80">Saldo p/ Jogar</span>
+            <span className="text-[11.5px] font-black text-amber-300 tabular-nums tracking-tight">
+              R$ {Number(user?.balance || 0).toFixed(2)}
+            </span>
+          </div>
+          <span className="text-white/20 text-[10px]">|</span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[7.5px] font-bold uppercase text-emerald-400/80">Ganhos</span>
+            <span className="text-[11.5px] font-black text-emerald-400 tabular-nums tracking-tight">
+              R$ {Number(user?.earnings || 0).toFixed(2)}
+            </span>
           </div>
         </div>
-
-        <div className="flex items-center gap-2">
-          {/* Rules / Paytable Button */}
-          <button
-            onClick={() => setShowInfo(true)}
-            className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-amber-400 hover:text-amber-300 border border-amber-500/20 transition-all"
-          >
-            <Info size={14} />
-          </button>
-
-          {/* Sound Toggle */}
-          <button
-            onClick={() => setSoundMuted(!soundMuted)}
-            className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-white/70 hover:text-white transition-all"
-          >
-            {soundMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-          </button>
-
-          {/* Balance & Earnings Display */}
-          <div className="px-2.5 py-1 rounded-full bg-black/50 border border-amber-500/30 flex items-center gap-2 shadow-inner">
-            <div className="flex items-center gap-1">
-              <span className="text-[8px] font-bold uppercase text-amber-400/80">Saldo</span>
-              <span className="text-[11px] font-black text-amber-300 tabular-nums tracking-tight">
-                R$ {Number(user?.balance || 0).toFixed(2)}
-              </span>
-            </div>
-            <span className="text-white/20 text-[10px]">|</span>
-            <div className="flex items-center gap-1">
-              <span className="text-[8px] font-bold uppercase text-emerald-400/80">Ganhos</span>
-              <span className="text-[11px] font-black text-emerald-400 tabular-nums tracking-tight">
-                R$ {Number(user?.earnings || 0).toFixed(2)}
-              </span>
-            </div>
-          </div>
-        </div>
-      </header>
+      </div>
 
       {/* Main Reels Section */}
       <main className="flex-1 flex flex-col justify-center gap-2 md:gap-4 px-4 py-2 md:py-4 max-w-md mx-auto w-full overflow-hidden">

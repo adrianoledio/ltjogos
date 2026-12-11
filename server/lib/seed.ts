@@ -117,8 +117,8 @@ const DEFAULT_GAMES = [
     minBet: 1,
     maxBet: 100,
     rtp: 95,
-    thumbnail: '/assets/aistudio/mystik-ink_eeb7e131.jpg',
-    bgPage: '/assets/aistudio/mystik-ink_eeb7e131.jpg',
+    thumbnail: '/assets/aistudio/718b8d40-b3e3-4abb-b1bb-183049810182_37ffb868.png',
+    bgPage: '/assets/aistudio/718b8d40-b3e3-4abb-b1bb-183049810182_37ffb868.png',
     bgContainer: 'rgba(0,0,0,0.8)',
     bgMusic: '',
     category: 'slots',
@@ -242,13 +242,17 @@ export async function seedDatabase() {
         } else {
           const data = existingDoc.data() || {};
           const currentThumb = String(data.thumbnail || '');
-          const isPlaceholderThumb = !currentThumb || OLD_PLACEHOLDER_PATTERNS.some(p => currentThumb.includes(p));
+          const isPlaceholderThumb =
+            !currentThumb ||
+            OLD_PLACEHOLDER_PATTERNS.some(p => currentThumb.includes(p)) ||
+            (game.id === 'mystic-ink' && currentThumb === '/assets/aistudio/mystik-ink_eeb7e131.jpg');
           const currentBgPage = String(data.bgPage || '');
           const isPlaceholderBgPage =
             OLD_PLACEHOLDER_PATTERNS.some(p => currentBgPage.includes(p)) ||
             (game.id === 'tattoo-fortune' &&
               (!currentBgPage || currentBgPage === '/assets/aistudio/file_00000000618c820ebc9dc343f6bd10d6_68818ba1.png')) ||
-            (game.id === 'calavera-ink' && !currentBgPage);
+            (game.id === 'calavera-ink' && !currentBgPage) ||
+            (game.id === 'mystic-ink' && (!currentBgPage || currentBgPage === '/assets/aistudio/mystik-ink_eeb7e131.jpg'));
           if (isPlaceholderThumb || (game.bgPage && isPlaceholderBgPage)) {
             const updates: Record<string, any> = {};
             if (isPlaceholderThumb) updates.thumbnail = game.thumbnail;

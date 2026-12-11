@@ -10,6 +10,7 @@ import { ArrowLeft, Info, Wallet, Coins, Zap, Minus, Plus, Play, RefreshCw, X } 
 import { GameLoader } from '../../components/GameLoader';
 import { ConfirmExitModal } from '../../components/ConfirmExitModal';
 import { GameBackgroundStage } from '../../components/GameBackgroundStage';
+import { StandardGameHeader } from '../../components/games/StandardGameHeader';
 import { triggerWinConfetti, triggerBigWinConfetti } from '../../lib/confetti';
 
 // Definition of types for the banknotes
@@ -55,7 +56,7 @@ const CENTER_ACTIVATORS: Banknote[] = [
 export function TattooCash() {
   const navigate = useNavigate();
   const { user, updateBalance } = useAuth();
-  const { playSfx, playGameMusic, stopGameMusic } = useAudio();
+  const { playSfx, playGameMusic, stopGameMusic, isMuted, toggleMute } = useAudio();
 
   const [isGameLoaded, setIsGameLoaded] = useState(false);
   const [gameConfig, setGameConfig] = useState<any>(null);
@@ -533,37 +534,15 @@ export function TattooCash() {
       }
     >
       
-      {/* Top Header Bar */}
-      <div className="flex-none flex items-center justify-between px-4 py-2.5 bg-black/60 backdrop-blur-md border-b border-[#0f2e46]">
-        <div className="flex items-center gap-3">
-          <button 
-            onClick={() => setShowExitModal(true)} 
-            className="w-10 h-10 bg-[#122b3d] hover:bg-[#1a3e56] active:scale-90 rounded-full flex items-center justify-center text-cyan-400/90 transition-all border border-cyan-500/20 shadow-md cursor-pointer"
-            id="back-home-button"
-          >
-            <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current">
-              <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
-            </svg>
-          </button>
-          
-          <div className="flex flex-col">
-            <h1 className="text-[13px] tracking-[0.1em] text-cyan-400 font-bold uppercase" id="game-title">
-              TATTOO CASH
-            </h1>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-4">
-          <span className="text-xs font-mono text-cyan-500/80 tracking-widest">{currentTime}</span>
-          <button 
-            onClick={() => setShowInfoModal(true)} 
-            className="p-2 bg-[#122b3d] border border-cyan-500/20 text-cyan-400 rounded-xl hover:bg-[#1a3e56] transition-all"
-            id="info-button"
-          >
-            <Info size={18} />
-          </button>
-        </div>
-      </div>
+      {/* Top Header Bar padronizado para todos os jogos */}
+      <StandardGameHeader
+        onExit={() => setShowExitModal(true)}
+        onInfo={() => setShowInfoModal(true)}
+        isMuted={isMuted}
+        onToggleMute={toggleMute}
+        currentTime={currentTime}
+        gameTitle="Tattoo Cash"
+      />
 
       {/* Main scrolling marquee banner */}
       <div className="bg-[#030d14] py-1 border-b border-cyan-500/10 flex items-center justify-center overflow-hidden">

@@ -1,23 +1,25 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { db, GameConfig } from '../data/db';
-import { Play, Trophy, Sparkles, Star, RotateCw, ThumbsUp, Search, X, Flame, HelpCircle } from 'lucide-react';
+import { Play, Sparkles, Star, RotateCw, Search, X, Flame, HelpCircle, Dice5, Crown } from 'lucide-react';
 import { HeroCarousel } from '../components/home/HeroCarousel';
 import { CategoryFilter } from '../components/home/CategoryFilter';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { RecentWinsFeed } from '../components/home/RecentWinsFeed';
 import { HomeTourModal } from '../components/home/HomeTourModal';
+import { Bet7kGameRow } from '../components/home/Bet7kGameRow';
+import { Bet7kAppBanner } from '../components/home/Bet7kAppBanner';
 import { requestNotificationPermission, showNotification } from '../lib/notifications';
 import { CachedImage } from '../components/common/CachedImage';
 import { preloadAssets } from '../lib/assetCache';
 
-const GameCard: React.FC<{
+export const GameCard: React.FC<{
   game: GameConfig;
   aspect?: string;
   compact?: boolean;
   isFeatured?: boolean;
-}> = ({ game, aspect = 'aspect-[2/3]', compact = false, isFeatured = false }) => {
+}> = ({ game, aspect = 'aspect-[3/4]', compact = false, isFeatured = false }) => {
   const [hasError, setHasError] = useState(false);
 
   return (
@@ -26,14 +28,14 @@ const GameCard: React.FC<{
         to={`/app/games/${game.id}`}
         className={`block ${aspect} min-h-[44px] relative overflow-hidden ${
           compact ? 'rounded-xl' : 'rounded-2xl'
-        } border transition-all duration-300 shadow-lg z-10 bg-surface-dark ${
+        } border transition-all duration-300 shadow-lg z-10 bg-[#0d1222] ${
           isFeatured
             ? 'border-amber-500/45 group-hover:border-amber-400 group-hover:shadow-[0_0_16px_rgba(245,158,11,0.3)] ring-1 ring-amber-500/20'
-            : 'border-white/10 group-hover:border-brand-primary/40'
+            : 'border-white/10 group-hover:border-amber-400/50'
         }`}
       >
         {/* Cover Image */}
-        <div className="absolute inset-0 bg-surface-card flex items-center justify-center">
+        <div className="absolute inset-0 bg-[#0c101d] flex items-center justify-center">
           {game.thumbnail && !hasError ? (
             <CachedImage
               src={game.thumbnail}
@@ -45,33 +47,45 @@ const GameCard: React.FC<{
               onError={() => setHasError(true)}
             />
           ) : (
-            <div className="flex flex-col items-center justify-center p-2 text-center bg-gradient-to-b from-surface-card to-surface-dark w-full h-full">
+            <div className="flex flex-col items-center justify-center p-2 text-center bg-gradient-to-b from-[#161d36] to-[#0a0d18] w-full h-full">
               <span className={compact ? 'text-xl mb-0.5' : 'text-3xl mb-1'}>🎮</span>
               <span className="text-[11px] font-bold text-white/90 truncate max-w-[90%]">{game.name}</span>
             </div>
           )}
         </div>
 
-        {/* Play button overlay on hover */}
-        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center z-20 backdrop-blur-[2px]">
+        {/* Play button overlay on hover (Bet7k lime button) */}
+        <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center z-20 backdrop-blur-[2px]">
           <div
             className={`${
-              compact ? 'w-8 h-8' : 'w-11 h-11'
-            } rounded-full bg-brand-primary text-black flex items-center justify-center font-bold shadow-lg transform group-hover:scale-110 transition-transform`}
+              compact ? 'w-8 h-8' : 'w-12 h-12'
+            } rounded-full bg-[#d2ff00] text-black flex items-center justify-center font-bold shadow-lg shadow-[#d2ff00]/25 transform group-hover:scale-110 transition-transform`}
           >
-            <Play size={compact ? 14 : 18} className="fill-black ml-0.5" />
+            <Play size={compact ? 14 : 20} className="fill-black ml-0.5" />
           </div>
         </div>
+
+        {/* Top Tag */}
+        {game.featured && (
+          <div className="absolute top-2 left-2 z-20 px-1.5 py-0.5 rounded-md bg-black/75 backdrop-blur-md border border-amber-400/30 flex items-center gap-1">
+            <Flame size={10} className="text-amber-400 fill-amber-400" />
+            <span className="text-[8px] font-black uppercase tracking-wider text-amber-300">
+              TOP
+            </span>
+          </div>
+        )}
       </Link>
 
-      <div className={`${compact ? 'mt-1' : 'mt-1.5'} flex items-center justify-center gap-1 px-0.5 text-center`}>
-        {isFeatured && compact && <Flame size={11} className="text-amber-400 fill-amber-400 shrink-0" />}
+      <div className={`${compact ? 'mt-1' : 'mt-1.5'} flex items-center justify-between px-1 text-center`}>
         <span
           className={`${
             compact ? 'text-[11px] font-bold' : 'text-xs font-extrabold'
-          } text-white/90 truncate text-center`}
+          } text-white/90 truncate group-hover:text-amber-300 transition-colors`}
         >
           {game.name}
+        </span>
+        <span className="text-[10px] text-slate-500 font-mono shrink-0 ml-1">
+          R$ {game.minBet.toFixed(2)}
         </span>
       </div>
     </div>
@@ -81,9 +95,29 @@ const GameCard: React.FC<{
 export function Home() {
   const [games, setGames] = useState<GameConfig[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [activeCategory, setActiveCategory] = useState('all');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlCat = searchParams.get('cat');
+  const [activeCategory, setActiveCategory] = useState(urlCat || 'all');
   const [searchQuery, setSearchQuery] = useState('');
   const prevGamesCount = useRef(0);
+
+  // Sync category with URL search param if changed externally
+  useEffect(() => {
+    if (urlCat && urlCat !== activeCategory) {
+      setActiveCategory(urlCat);
+    }
+  }, [urlCat]);
+
+  const handleCategoryChange = (cat: string) => {
+    setActiveCategory(cat);
+    setSearchQuery('');
+    if (cat === 'all') {
+      searchParams.delete('cat');
+      setSearchParams(searchParams, { replace: true });
+    } else {
+      setSearchParams({ cat }, { replace: true });
+    }
+  };
 
   useEffect(() => {
     requestNotificationPermission();
@@ -105,60 +139,99 @@ export function Home() {
     };
     fetchGames();
     
-    // Poll for updates every 5 seconds to ensure changes in DB reflect in UI
+    // Poll for updates every 5 seconds
     const interval = setInterval(fetchGames, 5000);
-
     return () => clearInterval(interval);
   }, []);
 
   const featuredGames = games.filter(g => Boolean(g.featured));
+
+  // Top Most Played Games for Row 1
+  const mostPlayedList = games
+    .filter(g => ['tattoo-fortune', 'wild-tattoo', 'mystic-ink', 'calavera-ink', 'tattoo-slot'].includes(g.id))
+    .concat(games.filter(g => !['tattoo-fortune', 'wild-tattoo', 'mystic-ink', 'calavera-ink', 'tattoo-slot'].includes(g.id)))
+    .slice(0, 5);
+
+  // Live / Roulette Games for Row 2
+  const liveGamesList = games
+    .filter(g => g.category === 'roletas' || ['rouletta-ink', 'ink-reveal', 'tattoo-cash', 'yakuza-ink'].includes(g.id))
+    .slice(0, 5);
 
   const categoryFiltered = activeCategory === 'all' 
     ? games 
     : activeCategory === 'featured'
       ? featuredGames
       : activeCategory === 'popular' 
-        ? games.slice(0, 6) 
+        ? mostPlayedList
         : games.filter(g => g.category === activeCategory);
 
   const filteredGames = searchQuery.trim() === ''
     ? categoryFiltered
     : categoryFiltered.filter(g => g.name.toLowerCase().includes(searchQuery.toLowerCase().trim()));
 
+  const isDefaultOverview = activeCategory === 'all' && searchQuery.trim() === '';
+
   return (
-    <div className="flex flex-col h-full -m-4 overflow-hidden">
+    <div className="flex flex-col h-full space-y-6 pb-12">
       {/* Onboarding Tour and Modal Guide */}
       <HomeTourModal />
       
-      {/* Hero Section */}
-      <section id="hero-section" className="shrink-0 p-4 pb-0">
+      {/* Hero Carousel Section */}
+      <section id="hero-section" className="shrink-0">
         <HeroCarousel />
       </section>
 
-      {/* Categories */}
-      <section id="category-filter-section" className="shrink-0 py-4 px-4">
-        <CategoryFilter active={activeCategory} onChange={(cat) => {
-          setActiveCategory(cat);
-          setSearchQuery('');
-        }} />
-      </section>
+      {/* BET7K DESKTOP SECTIONS (Most Played Row & Live Casino Row) */}
+      {!isLoading && isDefaultOverview && (
+        <div className="space-y-6">
+          {/* Linha 1: Jogos mais jogados (Estilo Bet7k) */}
+          <section id="most-played-section">
+            <Bet7kGameRow
+              title="Jogos mais jogados"
+              icon={<Star size={18} className="fill-amber-400 text-amber-400" />}
+              games={mostPlayedList}
+              onViewMore={() => handleCategoryChange('featured')}
+              viewMoreText="Ver mais"
+              aspect="aspect-[3/4]"
+            />
+          </section>
 
-      {/* Search Bar & Tour Replay Button */}
-      <section id="search-section" className="shrink-0 px-4 pb-2">
-        <div className="flex items-center gap-2">
+          {/* Linha 2: Cassino ao Vivo & Roletas (Estilo Bet7k) */}
+          <section id="live-casino-section">
+            <Bet7kGameRow
+              title="Cassino ao Vivo & Roletas"
+              icon={<Dice5 size={18} className="text-amber-400" />}
+              games={liveGamesList}
+              onViewMore={() => handleCategoryChange('roletas')}
+              viewMoreText="Ver mais"
+              aspect="aspect-[3/4]"
+            />
+          </section>
+        </div>
+      )}
+
+      {/* Categories & Search Section */}
+      <section className="space-y-3 pt-2">
+        {/* Category Filters */}
+        <div id="category-filter-section">
+          <CategoryFilter active={activeCategory} onChange={handleCategoryChange} />
+        </div>
+
+        {/* Search Bar & Tour Replay Button */}
+        <div id="search-section" className="flex items-center gap-2">
           <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted/80 w-4 h-4" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
             <input
               type="text"
-              placeholder="Pesquisar jogos..."
+              placeholder="Pesquisar jogos no catálogo..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-surface-card border border-border-rgba text-text-main placeholder:text-text-muted/50 text-xs font-semibold pl-10 pr-10 py-2.5 rounded-xl focus:border-brand-primary/40 focus:outline-none transition-all shadow-sm"
+              className="w-full bg-[#121729] border border-white/10 text-white placeholder:text-slate-500 text-xs font-semibold pl-10 pr-10 py-2.5 rounded-xl focus:border-amber-400/50 focus:outline-none transition-all shadow-sm"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main p-1 rounded-lg hover:bg-surface-dark transition-all animate-fade-in"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-all cursor-pointer"
                 title="Limpar pesquisa"
               >
                 <X className="w-3.5 h-3.5" />
@@ -168,7 +241,7 @@ export function Home() {
 
           <button
             onClick={() => window.dispatchEvent(new CustomEvent('open-home-tour'))}
-            className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 text-xs font-black transition-all active:scale-95 shrink-0 shadow-sm"
+            className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 text-xs font-black transition-all active:scale-95 shrink-0 shadow-sm cursor-pointer"
             title="Como funciona a carteira e os jogos?"
           >
             <HelpCircle size={14} />
@@ -177,46 +250,26 @@ export function Home() {
         </div>
       </section>
 
-      {/* Game Grid */}
-      <section className="flex-1 overflow-y-auto px-4 pt-2 pb-24 scrollbar-hide">
-
-        {/* Compact Featured Strip at the top of the catalog (visible when all category and no search) */}
-        {!isLoading && activeCategory === 'all' && searchQuery.trim() === '' && featuredGames.length > 0 && (
-          <div className="mb-5">
-            <div className="flex items-center gap-2 mb-2.5">
-              <Flame size={15} className="text-amber-400 fill-amber-400" />
-              <h3 className="text-xs font-black uppercase tracking-widest text-amber-300">
-                Jogos em Destaque
-              </h3>
-            </div>
-
-            <div className="flex gap-2.5 overflow-x-auto pb-1.5 pt-0.5 scrollbar-hide snap-x -mx-4 px-4">
-              {featuredGames.map((game) => (
-                <div key={`top-featured-${game.id}`} className="w-[92px] sm:w-[112px] shrink-0 snap-start">
-                  <GameCard
-                    game={game}
-                    aspect="aspect-square"
-                    isFeatured={true}
-                    compact={true}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div className="flex items-center justify-between mb-3.5">
+      {/* All / Filtered Games Grid */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
           <h2 className="text-sm font-black flex items-center gap-2.5 text-white tracking-widest uppercase">
             {activeCategory === 'all' && <Gamepad2 className="text-brand-primary" size={18} />}
             {activeCategory === 'featured' && <Flame className="text-amber-400 fill-amber-400" size={18} />}
-            {activeCategory === 'slots' && <Sparkles className="text-brand-secondary" size={18} />}
-            {activeCategory === 'roletas' && <RotateCw className="text-[#FFCC00]" size={18} />}
+            {activeCategory === 'slots' && <Sparkles className="text-emerald-400" size={18} />}
+            {activeCategory === 'roletas' && <RotateCw className="text-amber-400" size={18} />}
             
-            <span className="text-gradient">
-              {activeCategory === 'all' ? 'Todos os Jogos' : activeCategory === 'featured' ? 'Jogos em Destaque' : activeCategory === 'slots' ? 'Slots' : 'Roletas'}
+            <span>
+              {activeCategory === 'all'
+                ? (isDefaultOverview ? 'Todos os Jogos' : 'Catálogo Completo')
+                : activeCategory === 'featured'
+                  ? 'Exclusivos & Destaques'
+                  : activeCategory === 'slots'
+                    ? 'Jogos Slots'
+                    : 'Roletas & Ao Vivo'}
             </span>
           </h2>
-          <span className="text-[11px] font-bold text-white/45 uppercase tracking-widest">
+          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">
             {isLoading ? '...' : `${filteredGames.length} ${filteredGames.length === 1 ? 'Jogo' : 'Jogos'}`}
           </span>
         </div>
@@ -229,7 +282,7 @@ export function Home() {
           <motion.div 
             layout
             id="games-section"
-            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5"
+            className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-4"
           >
             <AnimatePresence mode="popLayout">
               {filteredGames.map((game) => (
@@ -238,6 +291,7 @@ export function Home() {
                   game={game} 
                   isFeatured={activeCategory === 'featured'}
                   compact={false}
+                  aspect="aspect-[3/4]"
                 />
               ))}
             </AnimatePresence>
@@ -247,20 +301,23 @@ export function Home() {
         {!isLoading && filteredGames.length === 0 && (
           <div className="flex flex-col items-center justify-center py-10 text-white/30">
             <Gamepad2 size={32} className="mb-2 opacity-50" />
-            <p className="text-xs font-medium">Nenhum jogo encontrado.</p>
+            <p className="text-xs font-medium">Nenhum jogo encontrado para esta busca.</p>
           </div>
         )}
-
-        {/* Live Winners Feed */}
-        <div id="recent-wins-section" className="mt-8 pb-4 px-4">
-          <RecentWinsFeed />
-        </div>
       </section>
+
+      {/* Live Winners Feed */}
+      <section id="recent-wins-section" className="pt-2">
+        <RecentWinsFeed />
+      </section>
+
+      {/* Floating Bet7k App Download Banner on Desktop */}
+      <Bet7kAppBanner />
     </div>
   );
 }
 
-// Helper for icon
+// Helper Gamepad Icon
 function Gamepad2({ className, size }: { className?: string, size?: number }) {
   return (
     <svg 
@@ -283,4 +340,3 @@ function Gamepad2({ className, size }: { className?: string, size?: number }) {
     </svg>
   );
 }
-

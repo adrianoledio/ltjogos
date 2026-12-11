@@ -12,6 +12,7 @@ import {
 import { ConfirmExitModal } from '../../components/ConfirmExitModal';
 import { GameAlertModal } from '../../components/GameAlertModal';
 import { GameBackgroundStage } from '../../components/GameBackgroundStage';
+import { StandardGameHeader } from '../../components/games/StandardGameHeader';
 import { triggerWinConfetti, triggerBigWinConfetti } from '../../lib/confetti';
 import {
   CALAVERA_TOP_HERO,
@@ -510,8 +511,9 @@ export function CalaveraInk() {
       fallbackSalonBg="/assets/aistudio/Estudio_Calavera_Ink_67d6d0c1.png"
       salonScrimClass="bg-black/25"
       machineBg={gameConfig?.bgContainer}
-      machineBaseClass="bg-[#05030b]"
-      machineScrimClass="bg-black/70"
+      fallbackMachineBg={CALAVERA_TOP_HERO}
+      machineBaseClass="bg-[#05030b]/30"
+      machineScrimClass="bg-gradient-to-b from-black/45 via-black/20 to-black/65"
       maxWidthClass="max-w-[440px]"
       overlays={
         <>
@@ -719,42 +721,18 @@ export function CalaveraInk() {
         </>
       }
     >
-      <div className="relative flex flex-col justify-between h-full w-full bg-[#05030b] overflow-hidden select-none">
+      <div className="relative flex flex-col justify-between h-full w-full bg-transparent overflow-hidden select-none">
 
-        {/* 1. TOP GOTHIC SKULL SCENE & FLOATING BACK / LT JOGOS LOGO */}
-        <section className="relative h-[25%] min-h-[155px] max-h-[212px] shrink-0 overflow-hidden">
-          <img
-            src={CALAVERA_TOP_HERO}
-            alt="Caveira Dourada Calavera Ink"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover object-[center_24%] brightness-105 contrast-110 pointer-events-none"
-          />
-
-          {/* Atmospheric dark violet & obsidian melt */}
-          <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-[#05030b] pointer-events-none" />
-          <div
-            className="absolute inset-0 pointer-events-none"
-            style={{
-              background:
-                'radial-gradient(circle at 12% 40%, rgba(168, 85, 247, 0.22), transparent 45%), radial-gradient(circle at 88% 40%, rgba(168, 85, 247, 0.22), transparent 45%)',
-            }}
-          />
-
-          {/* Top-Left: Discreet Back Arrow + Brush LT JOGOS Logo */}
-          <div className="absolute top-2.5 left-2.5 z-20 flex items-center gap-1">
-            <button
-              onClick={() => setShowExitModal(true)}
-              aria-label="Voltar para o lobby"
-              className="w-7 h-7 rounded-full bg-black/55 hover:bg-black/85 border border-white/15 text-white/85 hover:text-white flex items-center justify-center transition-all active:scale-95 cursor-pointer backdrop-blur-sm"
-            >
-              <ArrowLeft size={14} />
-            </button>
-            <CalaveraLTJogosLogo />
-          </div>
-        </section>
+        {/* Top Header padronizado para todos os jogos */}
+        <StandardGameHeader
+          onExit={() => setShowExitModal(true)}
+          onInfo={() => setShowInfoModal(true)}
+          isMuted={isMuted}
+          onToggleMute={toggleMute}
+        />
 
         {/* 2. OVERLAPPING CALAVERA INK TITLE + MOLDURA DOURADA MULTIPLIER PLAQUE */}
-        <div className="relative z-30 -mt-14 -mb-3 px-2.5 flex items-end justify-between gap-1 shrink-0">
+        <div className="relative z-30 pt-1 pb-1 px-2.5 flex items-end justify-between gap-1 shrink-0">
           <div className="flex-1 flex justify-center sm:pl-6">
             <CalaveraInkTitle />
           </div>

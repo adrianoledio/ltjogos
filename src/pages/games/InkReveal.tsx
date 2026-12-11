@@ -29,6 +29,7 @@ import {
 import { toast } from 'sonner';
 import { ConfirmExitModal } from '../../components/ConfirmExitModal';
 import { GameBackgroundStage } from '../../components/GameBackgroundStage';
+import { StandardGameHeader } from '../../components/games/StandardGameHeader';
 import { triggerWinConfetti, triggerBigWinConfetti } from '../../lib/confetti';
 
 // Tattoo symbols details for the scratch card
@@ -128,7 +129,7 @@ interface ScratchCellState {
 export function InkReveal() {
   const navigate = useNavigate();
   const { user, updateBalance } = useAuth();
-  const { playSfx, playGameMusic, stopGameMusic } = useAudio();
+  const { playSfx, playGameMusic, stopGameMusic, isMuted, toggleMute } = useAudio();
 
   const [gameState, setGameState] = useState<'idle' | 'purchased' | 'scratching' | 'revealed'>('idle');
   const [bet, setBet] = useState<number>(2.00);
@@ -410,7 +411,9 @@ export function InkReveal() {
       salonBg={gameConfig?.bgPage}
       fallbackSalonBg="/assets/aistudio/ink-reveal_ba4135ef.jpg"
       machineBg={gameConfig?.bgContainer}
-      machineBaseClass="bg-slate-950/95"
+      fallbackMachineBg="/assets/aistudio/ink-reveal_ba4135ef.jpg"
+      machineBaseClass="bg-slate-950/35"
+      machineScrimClass="bg-gradient-to-b from-black/45 via-black/20 to-black/65"
       maxWidthClass="max-w-[440px]"
       className="font-sans"
       overlays={
@@ -515,21 +518,14 @@ export function InkReveal() {
       {/* App wrapper */}
       <div className="w-full px-4 flex flex-col relative z-10 flex-1 justify-between py-2 overflow-hidden h-full">
         
-        {/* Navigation bar */}
-        <div className="flex items-center justify-between py-2 border-b border-white/5">
-          <button onClick={() => setShowExitModal(true)} className="p-2 hover:bg-white/10 rounded-full transition-colors cursor-pointer">
-            <ArrowLeft size={20} />
-          </button>
-          
-          <div className="flex flex-col items-center">
-            <span className="text-yellow-400 font-extrabold tracking-widest text-sm uppercase">INK REVEAL</span>
-            <span className="text-[8px] font-bold text-white/40 tracking-wider">RASPADINHA DE COMBINAR 3</span>
-          </div>
-
-          <button onClick={() => setShowInfoModal(true)} className="p-2 hover:bg-white/10 rounded-full transition-colors text-white/70">
-            <Info size={18} />
-          </button>
-        </div>
+        {/* Top Header Bar padronizado para todos os jogos */}
+        <StandardGameHeader
+          onExit={() => setShowExitModal(true)}
+          onInfo={() => setShowInfoModal(true)}
+          isMuted={isMuted}
+          onToggleMute={toggleMute}
+          gameTitle="Ink Reveal"
+        />
 
         {/* Balance & Cumulative Earnings Display */}
         <div className="mt-3 bg-neutral-900/80 border border-white/5 rounded-2xl p-3 flex items-center justify-between gap-2 shadow-lg">

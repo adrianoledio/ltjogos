@@ -10,6 +10,7 @@ import { Info, Coins, RefreshCw, X, ChevronLeft, Volume2, VolumeX, Flame, Sparkl
 import { toast } from 'sonner';
 import { ConfirmExitModal } from '../../components/ConfirmExitModal';
 import { GameBackgroundStage } from '../../components/GameBackgroundStage';
+import { StandardGameHeader } from '../../components/games/StandardGameHeader';
 import { triggerWinConfetti, triggerBigWinConfetti } from '../../lib/confetti';
 
 interface WheelSlice {
@@ -389,7 +390,9 @@ export function RoulettaInk() {
       salonBg={gameConfig?.bgPage}
       fallbackSalonBg="/assets/aistudio/rouletta-ink_e50f2d75.jpg"
       machineBg={gameConfig?.bgContainer}
-      machineBaseClass="bg-[#05080f]/95 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-[#0d182b]/95 via-[#04070c]/95 to-[#010204]/95"
+      fallbackMachineBg="/assets/aistudio/rouletta-ink_e50f2d75.jpg"
+      machineBaseClass="bg-[#05080f]/35"
+      machineScrimClass="bg-gradient-to-b from-black/45 via-black/20 to-black/65"
       maxWidthClass="max-w-[440px]"
       className="font-sans"
       overlays={
@@ -692,53 +695,27 @@ export function RoulettaInk() {
         </defs>
       </svg>
 
-      {/* Top Header Bar */}
-      <div className="flex-none flex items-center justify-between px-4 py-2.5 bg-black/40 backdrop-blur-md border-b border-[#111e35] z-10">
-        <div className="flex items-center gap-3">
-          <button 
-            onClick={() => setShowExitModal(true)} 
-            className="w-10 h-10 bg-[#121f35] hover:bg-[#1b2f4e] active:scale-95 rounded-full flex items-center justify-center text-cyan-400 transition-all border border-cyan-500/20 shadow-md cursor-pointer"
-            id="back-home-button"
-          >
-            <ChevronLeft size={24} />
-          </button>
-          <div className="flex flex-col">
-            <h1 className="text-[13px] tracking-[0.12em] text-cyan-400 font-black uppercase flex items-center gap-1" id="game-title">
-              ROULETTA INK <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">X16</span>
-            </h1>
-            <span className="text-[8px] text-white/40 font-mono tracking-wider">ULTRA PREMIUM WHEEL</span>
+      {/* Top Header Bar padronizado para todos os jogos */}
+      <StandardGameHeader
+        onExit={() => setShowExitModal(true)}
+        onInfo={() => setShowInfoModal(true)}
+        isMuted={isMuted}
+        onToggleMute={toggleMute}
+        gameTitle="Rouletta Ink"
+      />
+
+      {/* Balance & Cumulative Earnings display strip */}
+      <div className="flex items-center justify-center px-4 py-1 z-10">
+        <div className="bg-[#121f35]/80 border border-cyan-500/20 px-3 py-1 rounded-xl flex items-center gap-3 shadow-inner">
+          <div className="flex flex-col leading-none">
+            <span className="text-[7.5px] font-bold uppercase tracking-wider text-white/50">Saldo p/ Jogar</span>
+            <span className="text-[12px] font-black text-yellow-400 tabular-nums">{formatBRL(user?.balance || 0)}</span>
           </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {/* Balance & Cumulative Earnings display */}
-          <div className="bg-[#121f35]/80 border border-cyan-500/15 px-2.5 py-1 rounded-xl flex items-center gap-2 shadow-inner">
-            <div className="flex flex-col leading-none">
-              <span className="text-[7px] font-bold uppercase tracking-wider text-white/45">Saldo</span>
-              <span className="text-[11px] font-black text-yellow-400 tabular-nums">{formatBRL(user?.balance || 0)}</span>
-            </div>
-            <div className="w-px h-5 bg-white/10" />
-            <div className="flex flex-col leading-none">
-              <span className="text-[7px] font-bold uppercase tracking-wider text-emerald-400/80">Ganhos</span>
-              <span className="text-[11px] font-black text-emerald-400 tabular-nums">{formatBRL(user?.earnings || 0)}</span>
-            </div>
+          <div className="w-px h-5 bg-white/10" />
+          <div className="flex flex-col leading-none">
+            <span className="text-[7.5px] font-bold uppercase tracking-wider text-emerald-400/80">Ganhos</span>
+            <span className="text-[12px] font-black text-emerald-400 tabular-nums">{formatBRL(user?.earnings || 0)}</span>
           </div>
-
-          {/* Audio toggle */}
-          <button 
-            onClick={toggleMute}
-            className="w-9 h-9 bg-[#121f35] hover:bg-[#1b2f4e] text-cyan-400/80 rounded-xl flex items-center justify-center transition-all border border-cyan-500/10"
-          >
-            {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-          </button>
-
-          <button 
-            onClick={() => setShowInfoModal(true)} 
-            className="w-9 h-9 bg-[#121f35] hover:bg-[#1b2f4e] text-cyan-400 rounded-xl flex items-center justify-center transition-all border border-cyan-500/15"
-            id="info-button"
-          >
-            <Info size={16} />
-          </button>
         </div>
       </div>
 

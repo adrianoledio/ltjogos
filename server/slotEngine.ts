@@ -499,14 +499,14 @@ const MYSTIC_WEIGHTED_SYMBOLS = [
   'K', 'K',
   'A', 'A',
   'SCALES', 'SCALES',
-  'POTION',
+  'POTION', 'POTION',
   'WILD',
   'SCATTER',
 ];
 
 const MYSTIC_PAYTABLE: Record<string, number[]> = {
-  POTION: [0, 0, 0, 1.0, 2.5, 5.0],
-  SCALES: [0, 0, 0, 0.8, 2.0, 4.0],
+  POTION: [0, 0, 0, 1.2, 3.0, 6.0],
+  SCALES: [0, 0, 0, 1.0, 2.5, 5.0],
   A: [0, 0, 0, 0.5, 1.5, 3.0],
   K: [0, 0, 0, 0.4, 1.2, 2.5],
   Q: [0, 0, 0, 0.3, 1.0, 2.0],
@@ -534,7 +534,7 @@ export function computeMysticInkOutcome(
   freeSpinMultiplier: number,
   isWildTattoo: boolean
 ): MysticInkResult {
-  const ROWS = 3;
+  const ROWS = isWildTattoo ? 5 : 4;
   const COLS = 5;
 
   let finalGrid: string[][] = [];

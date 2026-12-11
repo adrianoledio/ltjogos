@@ -21,7 +21,7 @@ export function BottomNav() {
   ];
 
   return (
-    <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md h-16 bg-surface-card/95 backdrop-blur-2xl border-t border-border-rgba rounded-none z-50 shadow-[0_-10px_35px_rgba(0,0,0,0.4)] flex items-center justify-around px-2">
+    <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md h-16 bg-surface-card/95 backdrop-blur-2xl border-t border-border-rgba rounded-none z-50 shadow-[0_-10px_35px_rgba(0,0,0,0.4)] flex items-center justify-around px-2 lg:hidden">
       {links.map((link) => {
         const isActive = pathname === link.to;
         return (

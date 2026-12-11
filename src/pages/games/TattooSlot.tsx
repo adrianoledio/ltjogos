@@ -11,6 +11,7 @@ import { GameLoader } from '../../components/GameLoader';
 import { ConfirmExitModal } from '../../components/ConfirmExitModal';
 import { GameAlertModal } from '../../components/GameAlertModal';
 import { GameBackgroundStage } from '../../components/GameBackgroundStage';
+import { StandardGameHeader } from '../../components/games/StandardGameHeader';
 import { triggerWinConfetti, triggerBigWinConfetti } from '../../lib/confetti';
 
 // Symbols definitions
@@ -546,7 +547,7 @@ const WinCelebrationIndicator = ({ amount }: { amount: number }) => {
 export function TattooSlot() {
   const navigate = useNavigate();
   const { user, updateBalance } = useAuth();
-  const { playSfx, playGameMusic, stopGameMusic } = useAudio();
+  const { playSfx, playGameMusic, stopGameMusic, isMuted, toggleMute } = useAudio();
 
   const [isGameLoaded, setIsGameLoaded] = useState(false);
   const [gameConfig, setGameConfig] = useState<any>(null);
@@ -963,7 +964,8 @@ export function TattooSlot() {
       salonBg={gameConfig?.bgPage}
       fallbackSalonBg="/assets/aistudio/tattoo-slot_e8c40853.jpg"
       machineBg={gameConfig?.bgContainer}
-      machineBaseClass="bg-black/95"
+      fallbackMachineBg="/assets/aistudio/tattoo-slot_e8c40853.jpg"
+      machineBaseClass="bg-black/35"
       maxWidthClass="max-w-[460px]"
       className="font-sans"
       overlays={
@@ -1291,41 +1293,28 @@ export function TattooSlot() {
       {/* Main Game Interface */}
       <div className="flex-1 w-full px-3 py-1.5 flex flex-col justify-between relative z-10 overflow-hidden">
         
-        {/* TOP BAR / NAVIGATION */}
-        <div className="flex justify-between items-center w-full mb-1.5">
-          <button 
-            id="btn-lobby"
-            onClick={() => {
-              playSfx('click');
-              setShowExitModal(true);
-            }}
-            className="flex flex-col items-center justify-center bg-black/60 border border-white/10 hover:border-white/30 rounded-full w-11 h-11 cursor-pointer transition-all active:scale-95"
-          >
-            <ArrowLeft size={16} className="text-white" />
-            <span className="text-[8px] uppercase tracking-wider text-white/70 font-bold mt-0.5">Lobby</span>
-          </button>
+        {/* Top Header Bar padronizado para todos os jogos */}
+        <StandardGameHeader
+          onExit={() => {
+            playSfx('click');
+            setShowExitModal(true);
+          }}
+          onInfo={() => {
+            playSfx('click');
+            setShowInfoModal(true);
+          }}
+          isMuted={isMuted}
+          onToggleMute={toggleMute}
+          currentTime={currentTime}
+        />
 
-          {/* Logo container */}
-          <div className="flex flex-col items-center">
-            <h1 className="text-2xl sm:text-3xl font-black italic tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 via-amber-300 to-yellow-500 drop-shadow-[0_2px_8px_rgba(245,158,11,0.5)]">
-              TATTOO SLOT
-            </h1>
-            <div className="bg-gradient-to-r from-orange-500 to-red-600 px-2 py-0.5 rounded-full mt-0.5 border border-orange-400/25">
-              <span className="text-[8px] font-black tracking-widest text-white uppercase">BONUS ROUND</span>
-            </div>
-          </div>
-
-          <div className="flex gap-2">
-            <button 
-              id="btn-info"
-              onClick={() => {
-                playSfx('click');
-                setShowInfoModal(true);
-              }}
-              className="bg-black/60 border border-white/10 hover:border-white/30 rounded-full w-11 h-11 flex items-center justify-center cursor-pointer active:scale-95"
-            >
-              <Info size={16} className="text-white" />
-            </button>
+        {/* Logo container */}
+        <div className="flex flex-col items-center shrink-0 mb-1">
+          <h1 className="text-2xl sm:text-3xl font-black italic tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 via-amber-300 to-yellow-500 drop-shadow-[0_2px_8px_rgba(245,158,11,0.5)]">
+            TATTOO SLOT
+          </h1>
+          <div className="bg-gradient-to-r from-orange-500 to-red-600 px-2 py-0.5 rounded-full mt-0.5 border border-orange-400/25">
+            <span className="text-[8px] font-black tracking-widest text-white uppercase">BONUS ROUND</span>
           </div>
         </div>
 

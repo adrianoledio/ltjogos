@@ -13,6 +13,8 @@ interface GameBackgroundStageProps {
   machineBaseClass?: string;
   /** Opacidade do escurecimento sobre a imagem do salão (0 a 1) */
   salonScrimClass?: string;
+  /** Classe de desfoque/escala para o fundo do salão (padrão blur-sm scale-102) */
+  salonBlurClass?: string;
   /** Opacidade do escurecimento sobre a imagem da máquina (0 a 1) */
   machineScrimClass?: string;
   /** Largura máxima do container da máquina no desktop */
@@ -42,7 +44,8 @@ export const GameBackgroundStage: React.FC<GameBackgroundStageProps> = ({
   fallbackMachineBg,
   machineBaseClass = 'bg-slate-950/90',
   salonScrimClass = 'bg-black/45',
-  machineScrimClass = 'bg-black/60',
+  salonBlurClass = 'blur-sm scale-102',
+  machineScrimClass = 'bg-gradient-to-b from-black/45 via-black/20 to-black/65',
   maxWidthClass = 'max-w-[440px]',
   className = '',
   overlays,
@@ -58,7 +61,7 @@ export const GameBackgroundStage: React.FC<GameBackgroundStageProps> = ({
     ? machineBg!.trim()
     : isImageBackground(fallbackMachineBg)
       ? fallbackMachineBg!.trim()
-      : '';
+      : resolvedSalonImage;
 
   const machineColorTint =
     !resolvedMachineImage && machineBg && !isImageBackground(machineBg)
@@ -72,7 +75,7 @@ export const GameBackgroundStage: React.FC<GameBackgroundStageProps> = ({
       {/* CAMADA 1: Imagem de Fundo do Salão (Página Externa) */}
       {resolvedSalonImage ? (
         <div
-          className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat blur-md scale-105 pointer-events-none"
+          className={`absolute inset-0 z-0 bg-cover bg-center bg-no-repeat pointer-events-none ${salonBlurClass}`}
           style={{ backgroundImage: `url("${resolvedSalonImage}")` }}
         />
       ) : (

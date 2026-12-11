@@ -10,6 +10,7 @@ import {
 import { ConfirmExitModal } from '../../components/ConfirmExitModal';
 import { GameAlertModal } from '../../components/GameAlertModal';
 import { GameBackgroundStage } from '../../components/GameBackgroundStage';
+import { StandardGameHeader } from '../../components/games/StandardGameHeader';
 import { triggerWinConfetti, triggerBigWinConfetti } from '../../lib/confetti';
 import {
   TATTOO_FORTUNE_STUDIO_HERO,
@@ -494,8 +495,9 @@ export function TattooFortune() {
       fallbackSalonBg="/assets/aistudio/tattoo_fortune_bg_a1169856.jfif"
       salonScrimClass="bg-black/25"
       machineBg={gameConfig?.bgContainer}
-      machineBaseClass="bg-[#06030e]"
-      machineScrimClass="bg-black/70"
+      fallbackMachineBg={TATTOO_FORTUNE_STUDIO_HERO}
+      machineBaseClass="bg-[#06030e]/30"
+      machineScrimClass="bg-gradient-to-b from-black/45 via-black/20 to-black/65"
       maxWidthClass="max-w-[440px]"
       overlays={
         <>
@@ -692,60 +694,18 @@ export function TattooFortune() {
         </>
       }
     >
-      <div className="relative flex flex-col justify-between h-full w-full bg-[#06030e] overflow-hidden select-none">
+      <div className="relative flex flex-col justify-between h-full w-full bg-transparent overflow-hidden select-none">
 
-        {/* 1. TOP STUDIO HERO & FLOATING HEADER CONTROLS */}
-        <section className="relative h-[26%] min-h-[168px] max-h-[225px] shrink-0 overflow-hidden">
-          <img
-            src={TATTOO_FORTUNE_STUDIO_HERO}
-            alt="Estúdio Neon Tattoo Fortune"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover object-[center_16%] brightness-105 contrast-105 pointer-events-none"
-          />
-
-          {/* Smooth atmospheric edge & bottom melt */}
-          <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-[#06030e] pointer-events-none" />
-          <div
-            className="absolute inset-0 pointer-events-none"
-            style={{
-              background:
-                'radial-gradient(circle at 12% 45%, rgba(217, 70, 239, 0.18), transparent 45%), radial-gradient(circle at 88% 35%, rgba(0, 245, 255, 0.18), transparent 45%)',
-            }}
-          />
-
-          {/* Top-Left: Discreet Back Arrow + Brush LT JOGOS Logo */}
-          <div className="absolute top-2.5 left-2.5 z-20 flex items-center gap-1">
-            <button
-              onClick={() => setShowExitModal(true)}
-              aria-label="Voltar para o lobby"
-              className="w-8 h-8 rounded-full bg-black/60 hover:bg-black/85 border border-white/15 text-white/85 hover:text-white flex items-center justify-center transition-all active:scale-95 cursor-pointer backdrop-blur-sm"
-            >
-              <ArrowLeft size={16} />
-            </button>
-            <LTJogosBrushLogo />
-          </div>
-
-          {/* Top-Right: Gold Circular Info (i) & Speaker Buttons */}
-          <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-2">
-            <button
-              onClick={() => { playLocalSfx('click'); setShowInfo(true); }}
-              aria-label="Informações e regras"
-              className="w-9 h-9 rounded-full border-2 border-[#f5c518] bg-gradient-to-b from-[#2b200d] to-[#0a070d] text-[#ffd43b] font-serif font-black text-base flex items-center justify-center shadow-[0_0_14px_rgba(245,197,24,0.45)] hover:brightness-110 active:scale-95 transition-all cursor-pointer"
-            >
-              i
-            </button>
-            <button
-              onClick={toggleMute}
-              aria-label={isMuted ? 'Ativar áudio' : 'Silenciar áudio'}
-              className="w-9 h-9 rounded-full border-2 border-[#f5c518] bg-gradient-to-b from-[#2b200d] to-[#0a070d] text-[#ffd43b] flex items-center justify-center shadow-[0_0_14px_rgba(245,197,24,0.45)] hover:brightness-110 active:scale-95 transition-all cursor-pointer"
-            >
-              {isMuted ? <VolumeX size={17} className="text-red-400" /> : <Volume2 size={17} />}
-            </button>
-          </div>
-        </section>
+        {/* Top Header padronizado para todos os jogos */}
+        <StandardGameHeader
+          onExit={() => setShowExitModal(true)}
+          onInfo={() => { playLocalSfx('click'); setShowInfo(true); }}
+          isMuted={isMuted}
+          onToggleMute={toggleMute}
+        />
 
         {/* 2. OVERLAPPING TATTOO FORTUNE TITLE */}
-        <div className="relative z-30 -mt-12 -mb-4 px-4 pointer-events-none shrink-0 flex flex-col items-center">
+        <div className="relative z-30 pt-1 pb-1 px-4 pointer-events-none shrink-0 flex flex-col items-center">
           <TattooFortuneTitle />
 
           {isBonusMode && (

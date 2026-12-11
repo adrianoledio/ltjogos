@@ -6,13 +6,28 @@ import { useAudio } from '../../context/AudioContext';
 import { db } from '../../data/db';
 import { PrizeService } from '../../services/prizeService';
 import { SlotService } from '../../services/slotService';
-import { ArrowLeft, Info, Wallet, Coins, Zap, Minus, Plus, Play, RefreshCw } from 'lucide-react';
+import {
+  ArrowLeft, Info, Wallet, Coins, Zap, Minus, Plus, Play,
+  RefreshCw, Volume2, VolumeX, Menu, X, LogOut, Star
+} from 'lucide-react';
 import { GameLoader } from '../../components/GameLoader';
 import { ConfirmExitModal } from '../../components/ConfirmExitModal';
 import { GameBackgroundStage } from '../../components/GameBackgroundStage';
+import { StandardGameHeader } from '../../components/games/StandardGameHeader';
 import { triggerWinConfetti, triggerBigWinConfetti } from '../../lib/confetti';
 import { CachedImage } from '../../components/common/CachedImage';
 import { preloadAssets } from '../../lib/assetCache';
+import {
+  MYSTIC_TOP_HERO,
+  MysticLTJogosLogo,
+  MysticInkTitle,
+  MysticMultiplierPlaque,
+  MysticSidePlaque,
+  MysticCandleCluster,
+  MysticSymbolArt,
+} from '../../components/games/MysticInkArtwork';
+
+export const MYSTIC_INK_SALON_BG = '/assets/aistudio/718b8d40-b3e3-4abb-b1bb-183049810182_37ffb868.png';
 
 const SYMBOLS_WEIGHTS = {
   '9': 25,
@@ -21,23 +36,13 @@ const SYMBOLS_WEIGHTS = {
   'Q': 20,
   'K': 15,
   'A': 15,
-  'SCALES': 10,
-  'POTION': 10,
-  'WILD': 5,
-  'SCATTER': 4
-};
-
-const SYMBOL_ASSETS: Record<string, string> = {
-  'WILD': 'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Glowing%20Star.png',
-  'SCATTER': 'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Activities/Crystal%20Ball.png',
-  'SCALES': 'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Balance%20Scale.png',
-  'POTION': 'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Alembic.png',
-  'A': 'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Symbols/Red%20Circle.png',
-  'K': 'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Symbols/Orange%20Circle.png',
-  'Q': 'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Symbols/Yellow%20Circle.png',
-  'J': 'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Symbols/Blue%20Circle.png',
-  '10': 'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Symbols/Green%20Circle.png',
-  '9': 'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Symbols/Purple%20Circle.png',
+  'TAROT': 12,
+  'PENTAGRAM': 10,
+  'MOON': 8,
+  'CAT': 6,
+  'POTION': 5,
+  'WILD': 4,
+  'SCATTER': 3
 };
 
 const WEIGHTED_SYMBOLS: string[] = [];
@@ -47,7 +52,13 @@ Object.entries(SYMBOLS_WEIGHTS).forEach(([symbol, weight]) => {
   }
 });
 
+const SYMBOL_ASSETS: Record<string, string> = {};
+
 const renderSymbol = (symbol: string, isWinning: boolean = false, isWildTattoo: boolean = false) => {
+  if (!isWildTattoo) {
+    return <MysticSymbolArt symbol={symbol} isWinning={isWinning} />;
+  }
+
   const containerClass = `flex flex-col items-center justify-center w-full h-full p-1 transition-all duration-500 ${isWinning ? 'scale-110' : ''}`;
   
   if (isWildTattoo) {
@@ -334,11 +345,12 @@ const ReelColumn = ({
   );
 
   const cellAspect = isWildTattoo ? 'aspect-square' : 'aspect-[4/5]';
+  const gapClass = isWildTattoo ? 'gap-[1px]' : 'gap-0';
 
   return (
-    <div className={`flex flex-col gap-[1px] h-full overflow-hidden relative backdrop-blur-sm border-x border-white/5 ${isWildTattoo ? 'bg-black/45' : 'bg-black/20'}`}>
+    <div className={`flex flex-col ${gapClass} h-full overflow-hidden relative backdrop-blur-sm ${isWildTattoo ? 'border-x border-white/5 bg-black/45' : 'border-r border-white/10 last:border-r-0 bg-black/20'}`}>
       {/* Invisible placeholder to maintain height */}
-      <div className="flex flex-col gap-[1px] w-full invisible">
+      <div className={`flex flex-col ${gapClass} w-full invisible`}>
         {symbols.map((sym, i) => (
           <div key={i} className={`${cellAspect} w-full`} />
         ))}
@@ -346,7 +358,7 @@ const ReelColumn = ({
 
       {spinning ? (
         <motion.div 
-          className="flex flex-col gap-[1px] absolute top-0 left-0 w-full"
+          className={`flex flex-col ${gapClass} absolute top-0 left-0 w-full`}
           animate={{ y: ["-66.6%", "0%"] }}
           transition={{ repeat: Infinity, duration: isTurbo ? 0.05 : 0.08, ease: "linear" }}
         >
@@ -362,7 +374,7 @@ const ReelColumn = ({
         </motion.div>
       ) : (
         <motion.div 
-          className="flex flex-col gap-[1px] absolute top-0 left-0 w-full h-full"
+          className={`flex flex-col ${gapClass} absolute top-0 left-0 w-full h-full`}
           initial={{ y: isTurbo ? "-3%" : "-8%" }}
           animate={{ y: "0%" }}
           transition={{ type: "spring", stiffness: 520, damping: 28, mass: 0.45 }}
@@ -480,7 +492,7 @@ export function MysticInk() {
   const isWildTattoo = id === 'wild-tattoo' || window.location.pathname.includes('wild-tattoo');
   
   const { user, updateBalance } = useAuth();
-  const { playSfx, playGameMusic, stopGameMusic } = useAudio();
+  const { playSfx, playGameMusic, stopGameMusic, isMuted, toggleMute } = useAudio();
   
   const rowsCount = isWildTattoo ? 5 : 4;
 
@@ -508,6 +520,7 @@ export function MysticInk() {
   const [topMultipliers, setTopMultipliers] = useState<number[]>([2, 3, 5, 2, 4]);
   const [isSpinning, setIsSpinning] = useState(false);
   const [showExitModal, setShowExitModal] = useState(false);
+  const [showMenuModal, setShowMenuModal] = useState(false);
   const [lockedCols, setLockedCols] = useState<boolean[]>([true, true, true, true, true]);
   const [lockedMults, setLockedMults] = useState<boolean[]>([true, true, true, true, true]);
   const [winAmount, setWinAmount] = useState(0);
@@ -768,38 +781,48 @@ export function MysticInk() {
     return <div className="text-center mt-20 text-red-500 font-bold text-sm">Jogo Indisponível</div>;
   }
 
+  const defaultSalonBg = isWildTattoo
+    ? '/assets/aistudio/wild-tattoo_9f45522e.jpg'
+    : MYSTIC_INK_SALON_BG;
+
+  const currentSalonBg =
+    !isWildTattoo && (!gameConfig?.bgPage || gameConfig.bgPage === '/assets/aistudio/mystik-ink_eeb7e131.jpg')
+      ? MYSTIC_INK_SALON_BG
+      : (gameConfig?.bgPage || defaultSalonBg);
+
   return (
     <>
       <style>{`
         @media (max-height: 850px) {
           .game-board-container {
-            max-width: 380px !important;
-            gap: 0.5rem !important;
+            max-width: 440px !important;
+            gap: 0.375rem !important;
           }
         }
         @media (max-height: 750px) {
           .game-board-container {
-            max-width: 330px !important;
-            gap: 0.375rem !important;
+            max-width: 390px !important;
+            gap: 0.25rem !important;
           }
           .game-board-container .glass-panel,
           .game-board-container .glass-card {
-            padding: 0.375rem !important;
+            padding: 0.25rem !important;
           }
         }
         @media (max-height: 680px) {
           .game-board-container {
-            max-width: 290px !important;
+            max-width: 350px !important;
             gap: 0.25rem !important;
           }
         }
       `}</style>
       <GameBackgroundStage
-        salonBg={gameConfig?.bgPage}
-        fallbackSalonBg={isWildTattoo ? '/assets/aistudio/wild-tattoo_9f45522e.jpg' : '/assets/aistudio/mystik-ink_eeb7e131.jpg'}
+        salonBg={currentSalonBg}
+        fallbackSalonBg={defaultSalonBg}
         machineBg={gameConfig?.bgContainer}
+        fallbackMachineBg={isWildTattoo ? '/assets/aistudio/wild-tattoo_9f45522e.jpg' : MYSTIC_TOP_HERO}
         machineBaseClass={isWildTattoo ? 'bg-gradient-to-b from-[#1a0709]/95 via-[#0b0304]/95 to-[#140608]/95' : 'bg-surface-dark/95'}
-        maxWidthClass="max-w-[440px]"
+        maxWidthClass={isWildTattoo ? "max-w-[460px]" : "max-w-[470px]"}
         className="font-sans"
         overlays={
           <>
@@ -807,7 +830,7 @@ export function MysticInk() {
               <GameLoader 
                 onComplete={() => setIsGameLoaded(true)} 
                 gameName={isWildTattoo ? "WILD TATTOO" : "MYSTIC INK"} 
-                backgroundImage={gameConfig?.bgPage || (isWildTattoo ? '/assets/aistudio/wild-tattoo_9f45522e.jpg' : '/assets/aistudio/mystik-ink_eeb7e131.jpg')} 
+                backgroundImage={currentSalonBg} 
               />
             )}
             <AnimatePresence>
@@ -1024,47 +1047,27 @@ export function MysticInk() {
         }
       >
         
-        {/* Header */}
-        <div className={`flex-none flex items-center justify-between px-4 py-2.5 bg-black/50 backdrop-blur-md border-b border-white/5 ${isWildTattoo ? 'h-14 bg-black/80 border-amber-950/20' : ''}`}>
-          <div className="flex items-center gap-3">
-            {isWildTattoo ? (
-              <button 
-                onClick={() => setShowExitModal(true)} 
-                className="w-10 h-10 bg-[#3a3536] hover:bg-[#4a4546] active:scale-90 rounded-full flex items-center justify-center text-white/80 transition-all border border-white/10 cursor-pointer"
-              >
-                <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current">
-                  <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
-                </svg>
-              </button>
-            ) : (
-              <button onClick={() => setShowExitModal(true)} className="p-2 glass-card rounded-xl text-white/70 hover:text-white transition-all cursor-pointer">
-                <ArrowLeft size={20} />
-              </button>
-            )}
-            
-            <h1 className={`text-lg font-black tracking-tighter uppercase italic ${isWildTattoo ? 'text-[13px] tracking-[0.05em] text-amber-200/90 font-sans not-italic font-semibold' : ''}`}>
-              {isWildTattoo ? (
-                "Wild Tattoo"
-              ) : (
-                <>Mystic <span className="text-brand-primary">Ink</span></>
-              )}
-            </h1>
+        {/* Top Header padronizado para todos os jogos */}
+        <StandardGameHeader
+          onExit={() => setShowExitModal(true)}
+          onInfo={() => setShowInfoModal(true)}
+          isMuted={isMuted}
+          onToggleMute={toggleMute}
+          currentTime={currentTime}
+          gameTitle={isWildTattoo ? "Wild Tattoo" : undefined}
+        />
+
+        {/* Arched Title (Only for Mystic Ink) */}
+        {!isWildTattoo && (
+          <div className="relative z-30 pt-0.5 pb-0.5 px-2.5 flex items-center justify-center shrink-0">
+            <MysticInkTitle />
           </div>
-          
-          <div className="flex items-center gap-4">
-            <span className={`text-xs font-black text-white/40 uppercase tracking-widest ${isWildTattoo ? 'font-mono text-white/60 tracking-wider text-[11px]' : ''}`}>
-              {currentTime}
-            </span>
-            <button onClick={() => setShowInfoModal(true)} className="p-2 glass-card rounded-xl text-white/70 hover:text-white transition-all">
-              <Info size={20} />
-            </button>
-          </div>
-        </div>
- 
+        )}
+
         {/* Main Game Area */}
         <motion.div 
           animate={{
-            backgroundColor: freeSpins > 0 ? (isWildTattoo ? 'rgba(245, 158, 11, 0.05)' : 'rgba(255, 0, 127, 0.05)') : 'rgba(0,0,0,0)',
+            backgroundColor: freeSpins > 0 ? (isWildTattoo ? 'rgba(245, 158, 11, 0.05)' : 'rgba(147, 51, 234, 0.05)') : 'rgba(0,0,0,0)',
             x: isShaking ? [-2, 2, -2, 2, 0] : 0,
             y: isShaking ? [-2, 2, -2, 2, 0] : 0
           }}
@@ -1073,13 +1076,13 @@ export function MysticInk() {
             x: { repeat: Infinity, duration: 0.1 },
             y: { repeat: Infinity, duration: 0.1 }
           }}
-          className="flex-1 flex flex-col items-center justify-center px-4 relative overflow-hidden"
+          className="flex-1 flex flex-col items-center justify-center px-1 sm:px-2 relative overflow-hidden py-0"
         >
           {/* Background Glows */}
-          <div className={`absolute top-1/4 -left-20 w-64 h-64 blur-[100px] rounded-full animate-pulse transition-colors duration-1000 ${freeSpins > 0 ? (isWildTattoo ? 'bg-amber-600/10' : 'bg-brand-secondary/20') : (isWildTattoo ? 'bg-red-900/10' : 'bg-brand-primary/10')}`} />
-          <div className={`absolute bottom-1/4 -right-20 w-64 h-64 blur-[100px] rounded-full animate-pulse-slow transition-colors duration-1000 ${freeSpins > 0 ? (isWildTattoo ? 'bg-yellow-600/10' : 'bg-brand-primary/20') : (isWildTattoo ? 'bg-amber-900/10' : 'bg-brand-secondary/10')}`} />
- 
-          <div className="w-full max-w-[420px] flex flex-col gap-3 relative z-10 game-board-container">
+          <div className={`absolute top-1/4 -left-20 w-64 h-64 blur-[100px] rounded-full animate-pulse transition-colors duration-1000 ${freeSpins > 0 ? 'bg-purple-600/20' : 'bg-cyan-600/15'}`} />
+          <div className={`absolute bottom-1/4 -right-20 w-64 h-64 blur-[100px] rounded-full animate-pulse-slow transition-colors duration-1000 ${freeSpins > 0 ? 'bg-amber-600/20' : 'bg-purple-600/15'}`} />
+
+          <div className="w-full max-w-[460px] px-0.5 sm:px-1 flex flex-col gap-1 relative z-10 game-board-container h-full max-h-[460px] justify-center mx-auto">
             
             {/* Free Spins Indicator */}
             <AnimatePresence>
@@ -1088,371 +1091,301 @@ export function MysticInk() {
                   initial={{ opacity: 0, y: -20 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -20 }}
-                  className="absolute -top-12 left-0 right-0 flex justify-center"
+                  className="absolute -top-8 left-0 right-0 flex justify-center z-40"
                 >
-                  <div className={`px-6 py-1 rounded-full shadow-lg border border-white/20 ${isWildTattoo ? 'bg-amber-600 shadow-amber-500/35' : 'bg-brand-secondary shadow-[0_0_20px_rgba(255,0,127,0.5)]'}`}>
-                    <span className="text-[10px] font-black uppercase tracking-[0.3em] text-white">
-                      Free Spins Mode
+                  <div className="px-5 py-0.5 rounded-full shadow-lg border border-purple-400/40 bg-gradient-to-r from-purple-900 to-indigo-900">
+                    <span className="text-[10px] font-black uppercase tracking-[0.25em] text-amber-300">
+                      Rodadas Grátis: {freeSpins} · x{freeSpinMultiplier}
                     </span>
                   </div>
                 </motion.div>
               )}
             </AnimatePresence>
 
-            {/* Top Multipliers (Only for Mystic Ink default mode) */}
-            {!isWildTattoo && (
-              <div className="glass-panel p-1 rounded-2xl border-brand-primary/20 shadow-2xl">
-                <div className="grid grid-cols-5 gap-1">
-                  {topMultipliers.map((m, i) => {
-                    const isWinning = winningMults.includes(i);
-                    return (
-                      <div key={i} className={`relative h-12 sm:h-16 flex items-center justify-center rounded-xl overflow-hidden transition-all duration-500 ${isWinning ? 'bg-brand-primary/20 shadow-[0_0_20px_rgba(255,204,0,0.3)]' : 'bg-white/[0.02]'}`}>
-                        <motion.span 
-                          key={`${i}-${lockedMults[i]}`}
-                          initial={!lockedMults[i] ? { y: "100%", filter: 'blur(4px)' } : { scale: 0.8 }}
-                          animate={!lockedMults[i] ? { y: "-100%", filter: 'blur(4px)' } : { scale: 1, filter: 'blur(0px)' }}
-                          transition={!lockedMults[i] ? { repeat: Infinity, duration: 0.15, ease: 'linear' } : { type: 'spring', bounce: 0.5 }}
-                          className={`text-lg sm:text-2xl font-black italic tracking-tighter ${isWinning ? 'text-brand-primary drop-shadow-[0_0_10px_rgba(255,204,0,0.5)]' : 'text-white/20'}`}
+            {/* Reels Frame with Top Multipliers and Bottom Banner */}
+            <div className="relative w-full flex items-center justify-center h-full">
+              <div className="relative w-full h-full p-1.5 rounded-[1.4rem] bg-gradient-to-b from-[#fff5b8] via-[#e2a919] to-[#875804] shadow-[0_0_28px_rgba(218,165,32,0.35)] flex flex-col">
+                
+                {/* Integrated Top Multiplier Row (Only for Mystic Ink) */}
+                {!isWildTattoo && (
+                  <div className="grid grid-cols-5 gap-1 mb-1 px-0.5 pt-0.5">
+                    {topMultipliers.map((m, i) => {
+                      const isWinning = winningMults.includes(i);
+                      return (
+                        <div 
+                          key={i} 
+                          className={`h-7 sm:h-8 rounded-lg flex items-center justify-center text-xs font-black italic tracking-tighter border transition-all ${
+                            isWinning 
+                              ? 'bg-amber-400 text-black border-yellow-200 shadow-[0_0_10px_rgba(250,204,21,0.8)] scale-105' 
+                              : 'bg-[#160b29] text-white/60 border-purple-900/50'
+                          }`}
                         >
                           x{m}
-                        </motion.span>
-                        {isWinning && (
-                          <motion.div
-                            layoutId="mult-glow"
-                            className="absolute inset-0 border-2 border-brand-primary/50 rounded-xl"
-                          />
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
 
-            {/* Japanese Screen Roof Decorative Element (Only for Wild Tattoo) */}
-            {isWildTattoo && (
-              <div className="flex justify-between items-center px-1 mb-1 shadow-2xl">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="flex-1 mx-0.5 h-6 bg-[#2a130f] border border-[#5a2e24] rounded flex gap-1 p-0.5 shadow-inner">
-                    {Array.from({ length: 4 }).map((_, j) => (
-                      <div key={j} className="flex-1 bg-black/40 border border-[#421d15]/40 rounded-sm" />
+                {/* Reels Grid Container */}
+                <div className="w-full flex-1 p-0.5 rounded-[1.1rem] bg-[#0c0614] flex flex-col overflow-hidden">
+                  <div className={`grid grid-cols-5 ${isWildTattoo ? 'gap-1' : 'gap-0'} rounded-[0.9rem] overflow-hidden bg-black/95 relative h-full w-full`}>
+                    <AnimatePresence>
+                      {showWinModal && <WinCelebration amount={winAmount} onComplete={() => setShowWinModal(false)} />}
+                    </AnimatePresence>
+                    
+                    {Array.from({ length: COLS }).map((_, cIndex) => (
+                      <ReelColumn
+                        key={cIndex}
+                        spinning={!lockedCols[cIndex]}
+                        symbols={grid.map(row => row[cIndex])}
+                        colIndex={cIndex}
+                        winningPositions={winningPositions}
+                        isTurbo={isTurbo}
+                        isWildTattoo={isWildTattoo}
+                      />
                     ))}
                   </div>
-                ))}
-              </div>
-            )}
-
-            {/* Reels Frame */}
-            <div className={`glass-panel p-1.5 rounded-[2rem] shadow-3xl relative ${isWildTattoo ? 'border-amber-500/20 bg-[#260e10]/80' : 'border-white/10'}`}>
-              {/* Decorative Frame Elements */}
-              <div className={`absolute -top-1 -left-1 w-8 h-8 border-t-[3px] border-l-[3px] rounded-tl-xl ${isWildTattoo ? 'border-amber-400/80 shadow-[0_0_8px_rgba(245,158,11,0.5)]' : 'border-brand-primary/50'}`} />
-              <div className={`absolute -top-1 -right-1 w-8 h-8 border-t-[3px] border-r-[3px] rounded-tr-xl ${isWildTattoo ? 'border-amber-400/80 shadow-[0_0_8px_rgba(245,158,11,0.5)]' : 'border-brand-primary/50'}`} />
-              <div className={`absolute -bottom-1 -left-1 w-8 h-8 border-b-[3px] border-l-[3px] rounded-bl-xl ${isWildTattoo ? 'border-amber-400/80 shadow-[0_0_8px_rgba(245,158,11,0.5)]' : 'border-brand-primary/50'}`} />
-              <div className={`absolute -bottom-1 -right-1 w-8 h-8 border-b-[3px] border-r-[3px] rounded-br-xl ${isWildTattoo ? 'border-amber-400/80 shadow-[0_0_8px_rgba(245,158,11,0.5)]' : 'border-brand-primary/50'}`} />
-
-              <div className={`grid grid-cols-5 gap-1 rounded-[1.5rem] overflow-hidden bg-black/50 relative ${isWildTattoo ? 'p-0.5 border border-amber-950/40 bg-gradient-to-b from-[#1c080a] to-[#250b0d]' : ''}`}>
-                <AnimatePresence>
-                  {showWinModal && <WinCelebration amount={winAmount} onComplete={() => setShowWinModal(false)} />}
-                </AnimatePresence>
-                
-                {Array.from({ length: COLS }).map((_, cIndex) => (
-                  <ReelColumn
-                    key={cIndex}
-                    spinning={!lockedCols[cIndex]}
-                    symbols={grid.map(row => row[cIndex])}
-                    colIndex={cIndex}
-                    winningPositions={winningPositions}
-                    isTurbo={isTurbo}
-                    isWildTattoo={isWildTattoo}
-                  />
-                ))}
-              </div>
-            </div>
-
-            {/* Bottom Multipliers (Only for Wild Tattoo mode - matches Yakuza Honor screen) */}
-            {isWildTattoo && (
-              <div className="bg-[#1c0a0c]/80 p-1 rounded-2xl border border-amber-600/20 shadow-2xl">
-                <div className="grid grid-cols-5 gap-1">
-                  {topMultipliers.map((m, i) => {
-                    const isWinning = winningMults.includes(i);
-                    return (
-                      <div key={i} className={`relative h-11 flex flex-col items-center justify-center rounded-xl overflow-hidden transition-all duration-500 border ${isWinning ? 'bg-amber-500/10 border-amber-500 shadow-[0_0_15px_rgba(245,158,11,0.3)]' : 'bg-black/50 border-amber-950/40'}`}>
-                        <span className={`text-[8px] uppercase font-bold tracking-wider ${isWinning ? 'text-amber-300' : 'text-amber-900/60'}`}>COL {i+1}</span>
-                        <motion.span 
-                          key={`${i}-${lockedMults[i]}`}
-                          initial={!lockedMults[i] ? { y: "100%", filter: 'blur(4px)' } : { scale: 0.8 }}
-                          animate={!lockedMults[i] ? { y: "-100%", filter: 'blur(4px)' } : { scale: 1, filter: 'blur(0px)' }}
-                          transition={!lockedMults[i] ? { repeat: Infinity, duration: 0.15, ease: 'linear' } : { type: 'spring', bounce: 0.5 }}
-                          className={`text-xs sm:text-sm font-black italic tracking-tighter ${isWinning ? 'text-amber-400 drop-shadow-[0_0_8px_rgba(245,158,11,0.6)]' : 'text-amber-700/40'}`}
-                        >
-                          x{m}
-                        </motion.span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Message Bar / Katana Central Multiplier and Buy Feature */}
-            {isWildTattoo ? (
-              <div className="relative h-28 w-full bg-gradient-to-r from-[#1b080a] via-[#351014] to-[#1b080a] border border-amber-500/25 rounded-2xl overflow-hidden shadow-2xl flex items-center justify-between px-4">
-                
-                {/* Background glowing katana & aura */}
-                <div className="absolute inset-0 flex items-center justify-center opacity-40 pointer-events-none">
-                  <div className="w-4/5 h-16 bg-gradient-to-r from-amber-500/0 via-amber-500/30 to-amber-500/0 blur-xl animate-pulse" />
-                  {/* Glowing Katana Sword SVG */}
-                  <svg viewBox="0 0 400 60" className="absolute w-[90%] h-full">
-                    {/* Hilt and Blade */}
-                    <path d="M 40,30 L 360,30" stroke="#FFF" strokeWidth="2.5" filter="drop-shadow(0 0 4px #FBBF24)" />
-                    <path d="M 30,30 Q 35,28 38,30" stroke="#CA8A04" strokeWidth="4" />
-                    <path d="M 360,30 Q 365,30 370,32" stroke="#FFF" strokeWidth="2" />
-                    {/* Golden sparks */}
-                    <circle cx="150" cy="25" r="1.5" fill="#FFF" className="animate-ping" />
-                    <circle cx="250" cy="35" r="1" fill="#FBBF24" />
-                  </svg>
                 </div>
 
-                {/* Left decorative scroll guard */}
-                <div className="relative z-10 w-8 h-14 opacity-75">
-                  <svg viewBox="0 0 40 80" className="w-full h-full text-amber-600/40">
-                    <path d="M 5,5 Q 35,5 35,40 Q 35,75 5,75" fill="none" stroke="currentColor" strokeWidth="3" />
-                    <circle cx="5" cy="5" r="4" fill="currentColor" />
-                    <circle cx="5" cy="75" r="4" fill="currentColor" />
-                  </svg>
-                </div>
-
-                {/* Center: Massive Multiplier text & Win amount */}
-                <div className="relative z-10 flex-1 flex flex-col items-center justify-center -mt-1">
-                  <div className="flex flex-col items-center">
-                    {/* Huge glowing x2 or current multiplier */}
-                    <span className="text-4xl sm:text-5xl font-black italic tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-yellow-100 via-yellow-400 to-amber-600 drop-shadow-[0_4px_8px_rgba(0,0,0,0.9)]" style={{ WebkitTextStroke: '1px #000' }}>
-                      x{freeSpins > 0 ? freeSpinMultiplier : (winningMults.length > 0 ? winningMults.reduce((acc, idx) => acc + topMultipliers[idx], 0) : 1)}
-                    </span>
-                    
-                    {/* Winning value below */}
-                    <span className="text-sm font-black text-[#fde047] drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] mt-0.5 tracking-wide">
-                      {winAmount > 0 ? `R$ ${winAmount.toFixed(2)}` : '0.00'}
+                {/* Integrated Bottom Pill Banner: MULTIPLICADORES NO TOPO! (Only for Mystic Ink) */}
+                {!isWildTattoo && (
+                  <div className="mt-1 h-7 rounded-lg bg-[#0c0614] border border-amber-500/30 flex items-center justify-center shadow-inner">
+                    <span className="text-[9px] font-black uppercase tracking-[0.25em] text-[#ffd43b] drop-shadow">
+                      MULTIPLICADORES NO TOPO!
                     </span>
                   </div>
-                </div>
+                )}
 
-                {/* Right: Comprar Funcionalidade green plaque button */}
-                <button 
-                  onClick={() => !isSpinning && freeSpins === 0 && setShowBuyFeatureModal(true)}
-                  disabled={isSpinning || freeSpins > 0}
-                  className="relative z-10 h-16 w-28 bg-[#15342a] hover:bg-[#1b4437] active:scale-95 disabled:grayscale disabled:opacity-40 rounded-lg flex flex-col items-center justify-center border-2 border-amber-500/40 shadow-xl transition-all cursor-pointer group overflow-hidden"
-                >
-                  {/* Subtle inner gold border */}
-                  <div className="absolute inset-0.5 border border-amber-600/30 rounded" />
-                  
-                  <span className="text-[9px] font-black uppercase tracking-wider text-amber-400/90 group-hover:text-amber-300">
-                    Comprar
-                  </span>
-                  <span className="text-[10px] font-black uppercase tracking-widest text-amber-200 group-hover:text-amber-100 mt-0.5">
-                    Funcionalidade
-                  </span>
-                </button>
-              </div>
-            ) : (
-              /* Default Mystic Ink Message Bar */
-              <div className="h-10 flex items-center justify-center glass-panel rounded-full px-6 border-white/5">
-                <AnimatePresence mode="wait">
-                  {freeSpins > 0 ? (
-                    <motion.p 
-                      key="free-spins"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      className="text-[10px] font-black uppercase tracking-[0.3em] text-brand-secondary animate-pulse"
-                    >
-                      Free Spins: {freeSpins} | Multiplier: x{freeSpinMultiplier}
-                    </motion.p>
-                  ) : (
-                    <motion.p 
-                      key="normal"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      className="text-[10px] font-black uppercase tracking-[0.3em] text-white/30"
-                    >
-                      Multiplicadores no topo!
-                    </motion.p>
-                  )}
-                </AnimatePresence>
-              </div>
-            )}
-
-            {/* Stats Bar */}
-            <div className={`grid grid-cols-2 sm:grid-cols-4 gap-1.5 ${isWildTattoo ? 'px-1' : ''}`}>
-              <div className={`px-2.5 py-1.5 flex items-center gap-2 rounded-xl border ${isWildTattoo ? 'bg-black/60 border-amber-950/40 shadow-lg' : 'glass-card'}`}>
-                <Wallet size={12} className={isWildTattoo ? 'text-amber-500 shrink-0' : 'text-brand-primary shrink-0'} />
-                <div className="flex flex-col min-w-0">
-                  <span className={`text-[7px] font-black uppercase tracking-widest ${isWildTattoo ? 'text-amber-500/70 leading-none mb-0.5' : 'text-white/40'}`}>Saldo</span>
-                  <span className="text-[11px] font-black text-white tabular-nums truncate">R$ {Number(user?.balance || 0).toFixed(2)}</span>
-                </div>
-              </div>
-
-              <div className={`px-2.5 py-1.5 flex items-center gap-2 rounded-xl border ${isWildTattoo ? 'bg-black/60 border-emerald-500/25 shadow-lg' : 'glass-card border-emerald-500/20'}`}>
-                <Coins size={12} className="text-emerald-400 shrink-0" />
-                <div className="flex flex-col min-w-0">
-                  <span className="text-[7px] font-black uppercase tracking-widest text-emerald-400/80 leading-none mb-0.5">Ganhos</span>
-                  <span className="text-[11px] font-black text-emerald-400 tabular-nums truncate">R$ {Number(user?.earnings || 0).toFixed(2)}</span>
-                </div>
-              </div>
-
-              <div className={`px-2.5 py-1.5 flex items-center gap-2 rounded-xl border ${isWildTattoo ? 'bg-black/60 border-amber-500/25 shadow-lg' : 'glass-card border-brand-primary/20'}`}>
-                <Coins size={12} className={isWildTattoo ? 'text-amber-400 shrink-0' : 'text-brand-primary shrink-0'} />
-                <div className="flex flex-col min-w-0">
-                  <span className={`text-[7px] font-black uppercase tracking-widest ${isWildTattoo ? 'text-amber-400 leading-none mb-0.5' : 'text-brand-primary'}`}>Aposta</span>
-                  <span className="text-[11px] font-black text-white tabular-nums truncate">R$ {bet.toFixed(2)}</span>
-                </div>
-              </div>
-
-              <div className={`px-2.5 py-1.5 flex items-center gap-2 rounded-xl border ${isWildTattoo ? 'bg-black/60 border-amber-950/40 shadow-lg' : 'glass-card'}`}>
-                <Coins size={12} className="text-amber-300 shrink-0" />
-                <div className="flex flex-col min-w-0">
-                  <span className="text-[7px] font-black uppercase tracking-widest text-white/45 leading-none mb-0.5">Prêmio</span>
-                  <span className="text-[11px] font-black text-amber-300 tabular-nums truncate">R$ {winAmount.toFixed(2)}</span>
-                </div>
+                {!isWildTattoo && (
+                  <>
+                    <div className="absolute -bottom-1 -left-1 z-30 pointer-events-none">
+                      <MysticCandleCluster />
+                    </div>
+                    <div className="absolute -bottom-1 -right-1 z-30 pointer-events-none">
+                      <MysticCandleCluster />
+                    </div>
+                  </>
+                )}
               </div>
             </div>
 
           </div>
         </motion.div>
 
-        {/* Controls Section */}
-        <div className={`flex-none bg-black/60 backdrop-blur-2xl border-t border-white/5 p-4 pb-6 sm:p-5 sm:pb-8 ${isWildTattoo ? 'bg-[#0f0405]/95 border-amber-950/40' : ''}`}>
-          {isWildTattoo ? (
-            /* Custom Yakuza Honor / PG Soft style Control Panel */
-            <div className="max-w-[420px] mx-auto flex items-center justify-between px-2">
-              {/* Far-Left: Turbo Button */}
-              <div className="flex flex-col items-center gap-1">
-                <button 
-                  onClick={() => setIsTurbo(!isTurbo)} 
-                  className={`w-11 h-11 rounded-full flex items-center justify-center transition-all duration-300 border ${isTurbo ? 'bg-[#ca8a04]/10 border-amber-400 text-amber-400 shadow-[0_0_15px_rgba(202,138,4,0.3)]' : 'bg-black/40 border-amber-950/40 text-amber-700/60'}`}
-                >
-                  <Zap className={`w-5 h-5 ${isTurbo ? 'fill-current' : ''}`} />
-                </button>
-                <span className="text-[7px] font-black text-amber-600/70 uppercase tracking-widest">Turbo</span>
-              </div>
-
-              {/* Center Controls: Minus, Spin, Plus */}
-              <div className="flex items-center gap-3.5">
-                {/* Minus Button */}
-                <button 
-                  onClick={() => setBet(Math.max(gameConfig?.minBet || 0.5, bet - 0.5))} 
-                  disabled={isSpinning || bet <= (gameConfig?.minBet || 0.5)}
-                  className="w-10 h-10 bg-[#2b2526] hover:bg-[#3b3536] disabled:opacity-20 border border-amber-950/40 rounded-full flex items-center justify-center text-amber-400 transition-all shadow-md cursor-pointer"
-                >
-                  <Minus size={18} />
-                </button>
-
-                {/* Central Spin Button with swirling Tomoe */}
-                <div className="relative">
-                  {/* Spin button aura */}
-                  <div className="absolute inset-0 bg-amber-500/20 blur-xl rounded-full scale-125 pointer-events-none" />
-                  
-                  <button 
-                    onClick={spin} 
-                    disabled={isSpinning || freeSpins > 0} 
-                    className="relative w-20 h-20 rounded-full bg-gradient-to-tr from-[#3b1215] via-[#a32e35] to-[#f43f5e] border-[3px] border-amber-400 flex items-center justify-center shadow-2xl active:scale-95 transition-all duration-300 disabled:grayscale disabled:opacity-50"
-                  >
-                    {/* Swirling Tomoe symbol */}
-                    <motion.div
-                      animate={isSpinning || freeSpins > 0 ? { rotate: 360 } : { rotate: 0 }}
-                      transition={isSpinning || freeSpins > 0 ? { repeat: Infinity, duration: 1.2, ease: "linear" } : { duration: 0.5 }}
-                      className="w-12 h-12 text-amber-100 flex items-center justify-center"
-                    >
-                      <svg viewBox="0 0 100 100" className="w-full h-full fill-current">
-                        <g transform="translate(50,50)">
-                          {/* Three Comma swirl (Tomoe) */}
-                          <path d="M 0,0 C -15,-5 -25,-25 -25,-40 C -25,-55 -10,-50 0,-50 C 25,-50 40,-25 40,0 C 40,25 25,40 0,40 C -10,40 -15,30 -15,20 C -15,10 -5,5 0,0 Z" transform="rotate(0)" />
-                          <path d="M 0,0 C -15,-5 -25,-25 -25,-40 C -25,-55 -10,-50 0,-50 C 25,-50 40,-25 40,0 C 40,25 25,40 0,40 C -10,40 -15,30 -15,20 C -15,10 -5,5 0,0 Z" transform="rotate(120)" />
-                          <path d="M 0,0 C -15,-5 -25,-25 -25,-40 C -25,-55 -10,-50 0,-50 C 25,-50 40,-25 40,0 C 40,25 25,40 0,40 C -10,40 -15,30 -15,20 C -15,10 -5,5 0,0 Z" transform="rotate(240)" />
-                        </g>
-                      </svg>
-                    </motion.div>
-                  </button>
-                </div>
-
-                {/* Plus Button */}
-                <button 
-                  onClick={() => setBet(Math.min(gameConfig?.maxBet || 100, bet + 0.5))} 
-                  disabled={isSpinning || bet >= (gameConfig?.maxBet || 100)}
-                  className="w-10 h-10 bg-[#2b2526] hover:bg-[#3b3536] disabled:opacity-20 border border-amber-950/40 rounded-full flex items-center justify-center text-amber-400 transition-all shadow-md cursor-pointer"
-                >
-                  <Plus size={18} />
-                </button>
-              </div>
-
-              {/* Far-Right: Auto Button */}
-              <div className="flex flex-col items-center gap-1">
-                <button 
-                  onClick={() => setAutoPlay(!autoPlay)} 
-                  className={`w-11 h-11 rounded-full flex items-center justify-center transition-all duration-300 border ${autoPlay ? 'bg-[#ca8a04]/10 border-amber-400 text-amber-400 shadow-[0_0_15px_rgba(202,138,4,0.3)]' : 'bg-black/40 border-amber-950/40 text-amber-700/60'}`}
-                >
-                  <Play className={`w-5 h-5 ${autoPlay ? 'fill-current' : ''}`} />
-                </button>
-                <span className="text-[7px] font-black text-amber-600/70 uppercase tracking-widest">Auto</span>
+        {/* Calavera-Style 2-Row Bottom Control Layout for Mystic Ink */}
+        <div className="flex-none bg-black/85 backdrop-blur-2xl border-t border-purple-900/30 p-2.5 pb-4 flex flex-col gap-2">
+          
+          {/* Row 1: Full-Width 3 Gold Capsules (SALDO | APOSTA [-/+] | GANHO) */}
+          <div className="max-w-[440px] w-full mx-auto grid grid-cols-[1fr_1.25fr_1fr] gap-2 items-stretch">
+            {/* Capsule 1: SALDO */}
+            <div className="p-[1.5px] rounded-xl bg-gradient-to-b from-[#fff5b8] via-[#e2a919] to-[#875804] shadow-[0_2px_8px_rgba(0,0,0,0.85)] min-w-0">
+              <div className="h-full rounded-[10.5px] bg-gradient-to-b from-[#1a1026] to-[#05030b] px-1.5 py-1 flex flex-col items-center justify-center text-center">
+                <span className="text-[8px] font-black tracking-wider text-white/90 uppercase leading-none">
+                  SALDO
+                </span>
+                <span className="text-[12px] font-black text-white tabular-nums mt-0.5 truncate max-w-full leading-tight">
+                  R$ {Number(user?.balance || 0).toFixed(2)}
+                </span>
               </div>
             </div>
-          ) : (
-            /* Default Mystic Ink Control Panel */
-            <div className="max-w-[420px] mx-auto flex items-center justify-between">
-              
-              <div className="flex flex-col items-center gap-1">
-                <button 
-                  onClick={() => setIsTurbo(!isTurbo)} 
-                  className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center transition-all duration-500 ${isTurbo ? 'bg-brand-primary text-surface-dark shadow-lg shadow-brand-primary/20' : 'glass-card text-white/40'}`}
-                >
-                  <Zap className={`w-5 h-5 sm:w-6 sm:h-6 ${isTurbo ? 'fill-current' : ''}`} />
-                </button>
-                <span className="text-[8px] font-black text-white/20 uppercase tracking-widest">Turbo</span>
-              </div>
 
-              <div className="flex items-center gap-2.5 sm:gap-4">
-                <button 
-                  onClick={() => setBet(Math.max(gameConfig?.minBet || 0.5, bet - 0.5))} 
+            {/* Capsule 2: APOSTA with (-) and (+) */}
+            <div className="p-[1.5px] rounded-xl bg-gradient-to-b from-[#fff5b8] via-[#e2a919] to-[#875804] shadow-[0_2px_8px_rgba(0,0,0,0.85)] min-w-0">
+              <div className="h-full rounded-[10.5px] bg-gradient-to-b from-[#1a1026] to-[#05030b] px-1.5 py-1 flex items-center justify-between gap-1">
+                <button
+                  onClick={() => setBet(Math.max(gameConfig?.minBet || 0.5, bet - 0.5))}
                   disabled={isSpinning || bet <= (gameConfig?.minBet || 0.5)}
-                  className="w-8 h-8 sm:w-10 sm:h-10 glass-card rounded-lg sm:rounded-xl flex items-center justify-center text-white/40 hover:text-white disabled:opacity-20 transition-all"
+                  aria-label="Diminuir aposta"
+                  className="w-7 h-7 rounded-full bg-gradient-to-b from-[#fff5b8] to-[#b47408] text-black flex items-center justify-center shrink-0 active:scale-95 disabled:opacity-35 cursor-pointer transition-all shadow-sm"
                 >
-                  <Minus size={16} className="sm:w-5 sm:h-5" />
+                  <Minus size={13} strokeWidth={3.2} />
                 </button>
 
-                <div className="relative group">
-                  <div className="absolute inset-0 blur-2xl rounded-full scale-150 group-active:scale-110 transition-transform duration-500 bg-brand-primary/20" />
-                  <button 
-                    onClick={spin} 
-                    disabled={isSpinning || freeSpins > 0} 
-                    className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-[2rem] sm:rounded-[2.5rem] flex items-center justify-center shadow-2xl active:scale-90 transition-all duration-300 disabled:grayscale disabled:opacity-50 bg-gradient-to-tr from-brand-primary to-brand-secondary shadow-brand-primary/30"
-                  >
-                    <RefreshCw className={`text-white ${isSpinning || freeSpins > 0 ? 'animate-spin' : 'group-hover:rotate-180 transition-transform duration-700'} w-10 h-10 sm:w-12 sm:h-12`} />
-                  </button>
-                </div>
+                <button
+                  onClick={() => !isSpinning && setShowBuyFeatureModal(true)}
+                  disabled={isSpinning}
+                  className="flex flex-col items-center justify-center min-w-0 cursor-pointer"
+                >
+                  <span className="text-[8px] font-black tracking-wider text-white/90 uppercase leading-none">
+                    APOSTA
+                  </span>
+                  <span className="text-[12px] font-black text-[#ffd43b] tabular-nums mt-0.5 whitespace-nowrap leading-tight">
+                    R$ {bet.toFixed(2)}
+                  </span>
+                </button>
 
-                <button 
-                  onClick={() => setBet(Math.min(gameConfig?.maxBet || 100, bet + 0.5))} 
+                <button
+                  onClick={() => setBet(Math.min(gameConfig?.maxBet || 100, bet + 0.5))}
                   disabled={isSpinning || bet >= (gameConfig?.maxBet || 100)}
-                  className="w-8 h-8 sm:w-10 sm:h-10 glass-card rounded-lg sm:rounded-xl flex items-center justify-center text-white/40 hover:text-white disabled:opacity-20 transition-all"
+                  aria-label="Aumentar aposta"
+                  className="w-7 h-7 rounded-full bg-gradient-to-b from-[#fff5b8] to-[#b47408] text-black flex items-center justify-center shrink-0 active:scale-95 disabled:opacity-35 cursor-pointer transition-all shadow-sm"
                 >
-                  <Plus size={16} className="sm:w-5 sm:h-5" />
+                  <Plus size={13} strokeWidth={3.2} />
                 </button>
               </div>
-
-              <div className="flex flex-col items-center gap-1">
-                <button 
-                  onClick={() => setAutoPlay(!autoPlay)} 
-                  className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center transition-all duration-500 ${autoPlay ? 'bg-brand-secondary text-white shadow-lg shadow-brand-secondary/20' : 'glass-card text-white/40'}`}
-                >
-                  <Play className={`w-5 h-5 sm:w-6 sm:h-6 ${autoPlay ? 'fill-current' : ''}`} />
-                </button>
-                <span className="text-[8px] font-black text-white/20 uppercase tracking-widest">Auto</span>
-              </div>
-
             </div>
-          )}
+
+            {/* Capsule 3: GANHO */}
+            <div className="p-[1.5px] rounded-xl bg-gradient-to-b from-[#fff5b8] via-[#e2a919] to-[#875804] shadow-[0_2px_8px_rgba(0,0,0,0.85)] min-w-0">
+              <div className="h-full rounded-[10.5px] bg-gradient-to-b from-[#1a1026] to-[#05030b] px-1.5 py-1 flex flex-col items-center justify-center text-center">
+                <span className="text-[8px] font-black tracking-wider text-white/90 uppercase leading-none">
+                  GANHO
+                </span>
+                <span className={`text-[12px] font-black tabular-nums mt-0.5 truncate max-w-full leading-tight ${winAmount > 0 ? 'text-yellow-300' : 'text-white'}`}>
+                  R$ {winAmount.toFixed(2)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Row 2: 3 Action Buttons (Menu ≡ | GIRAR | AUTO) */}
+          <div className="max-w-[300px] w-full mx-auto flex items-center justify-between gap-4 pt-0.5">
+            {/* Left: Menu (≡) */}
+            <button
+              onClick={() => setShowMenuModal(true)}
+              aria-label="Menu do jogo"
+              className="w-12 h-12 rounded-full border-2 border-[#f5c518] bg-gradient-to-b from-[#231910] to-[#080506] text-[#ffd43b] flex items-center justify-center shadow-[0_2px_12px_rgba(0,0,0,0.9)] hover:brightness-110 active:scale-95 transition-all cursor-pointer shrink-0"
+            >
+              <Menu size={20} strokeWidth={2.6} />
+            </button>
+
+            {/* Center: Oversized Spin Button */}
+            <button
+              onClick={spin}
+              disabled={isSpinning || freeSpins > 0}
+              aria-label="Girar rolos"
+              className="relative w-[64px] h-[64px] rounded-full p-[3.5px] bg-gradient-to-b from-[#fff5b8] via-[#eab308] to-[#854d0e] shadow-[0_0_22px_rgba(147,51,234,0.75)] hover:brightness-110 active:scale-95 transition-all disabled:opacity-90 cursor-pointer shrink-0 flex items-center justify-center"
+            >
+              <div
+                className="w-full h-full rounded-full flex items-center justify-center border border-[#fde047]/60"
+                style={{
+                  background: 'radial-gradient(circle at 50% 35%, #9333EA 0%, #581C87 60%, #1E1B4B 100%)',
+                }}
+              >
+                <RefreshCw className={`text-[#ffd43b] ${isSpinning || freeSpins > 0 ? 'animate-spin' : ''} w-7 h-7 drop-shadow-[0_0_6px_rgba(250,204,21,0.8)]`} />
+              </div>
+            </button>
+
+            {/* Right: AUTO */}
+            <button
+              onClick={() => setAutoPlay(!autoPlay)}
+              aria-label="Giro Automático"
+              className={`w-12 h-12 rounded-full border-2 flex flex-col items-center justify-center transition-all active:scale-95 cursor-pointer shrink-0 ${
+                autoPlay
+                  ? 'border-cyan-400 bg-gradient-to-b from-purple-900 to-[#0e041f] text-cyan-400 shadow-[0_0_12px_rgba(56,189,248,0.6)]'
+                  : 'border-[#f5c518] bg-gradient-to-b from-[#231910] to-[#080506] text-[#ffd43b] shadow-[0_2px_12px_rgba(0,0,0,0.9)] hover:brightness-110'
+              }`}
+            >
+              <RefreshCw size={15} className={autoPlay ? 'animate-spin' : ''} strokeWidth={2.5} />
+              <span className="text-[7.5px] font-black tracking-wider uppercase leading-none mt-0.5 text-white">
+                {autoPlay ? 'ATIVO' : 'AUTO'}
+              </span>
+            </button>
+          </div>
+
         </div>
+
+        {/* Menu Modal (≡) */}
+        {showMenuModal && (
+          <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
+            <div className="w-full max-w-sm rounded-3xl border border-amber-500/30 bg-[#12091f] p-6 shadow-2xl relative overflow-hidden flex flex-col gap-4">
+              <header className="flex items-center justify-between border-b border-white/10 pb-3">
+                <h3 className="font-black text-sm tracking-wider uppercase text-amber-400 flex items-center gap-2">
+                  <Menu size={18} />
+                  Menu Mystic Ink
+                </h3>
+                <button
+                  onClick={() => setShowMenuModal(false)}
+                  className="p-1 hover:bg-white/10 rounded-lg text-white/50 hover:text-white cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              </header>
+
+              {/* Saldo vs Ganhos Acumulados */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="rounded-xl bg-black/50 border border-white/10 p-3">
+                  <span className="text-[10px] font-bold text-white/50 uppercase tracking-wider block">
+                    Saldo p/ Jogar
+                  </span>
+                  <span className="text-sm font-black text-amber-300 tabular-nums">
+                    R$ {Number(user?.balance || 0).toFixed(2)}
+                  </span>
+                </div>
+                <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/25 p-3">
+                  <span className="text-[10px] font-bold text-emerald-300/80 uppercase tracking-wider block">
+                    Ganhos Acumulados
+                  </span>
+                  <span className="text-sm font-black text-emerald-400 tabular-nums">
+                    R$ {Number(user?.earnings || 0).toFixed(2)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2.5">
+                <button
+                  onClick={() => setIsTurbo(!isTurbo)}
+                  className={`w-full py-3 px-4 rounded-xl border font-bold text-xs uppercase tracking-wider flex items-center justify-between transition-all cursor-pointer ${
+                    isTurbo
+                      ? 'bg-amber-500/15 border-amber-400/50 text-amber-300'
+                      : 'bg-white/5 hover:bg-white/10 border-white/10 text-white'
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    <Zap size={16} className={isTurbo ? 'text-amber-400 fill-amber-400' : 'text-white/60'} />
+                    Modo Turbo ({isTurbo ? 'Ativado' : 'Normal'})
+                  </span>
+                  <span>{isTurbo ? 'ON' : 'OFF'}</span>
+                </button>
+
+                <button
+                  onClick={toggleMute}
+                  className="w-full py-3 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-between transition-all cursor-pointer"
+                >
+                  <span className="flex items-center gap-2">
+                    {isMuted ? <VolumeX size={16} className="text-red-400" /> : <Volume2 size={16} className="text-emerald-400" />}
+                    Áudio do Jogo ({isMuted ? 'Desligado' : 'Ligado'})
+                  </span>
+                  <span>{isMuted ? 'OFF' : 'ON'}</span>
+                </button>
+
+                <button
+                  onClick={() => { setShowMenuModal(false); setShowBuyFeatureModal(true); }}
+                  className="w-full py-3 px-4 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300 font-bold text-xs uppercase tracking-wider flex items-center justify-between transition-all cursor-pointer"
+                >
+                  <span className="flex items-center gap-2">
+                    <Star size={16} className="text-purple-400" />
+                    Comprar Rodadas Grátis
+                  </span>
+                  <span>R$ {(bet * 50).toFixed(2)}</span>
+                </button>
+
+                <button
+                  onClick={() => { setShowMenuModal(false); setShowInfoModal(true); }}
+                  className="w-full py-3 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-between transition-all cursor-pointer"
+                >
+                  <span className="flex items-center gap-2">
+                    <Info size={16} className="text-cyan-400" />
+                    Regras e Tabela de Pagamentos
+                  </span>
+                  <span>→</span>
+                </button>
+
+                <button
+                  onClick={() => { setShowMenuModal(false); setShowExitModal(true); }}
+                  className="w-full py-3 px-4 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 font-bold text-xs uppercase tracking-wider flex items-center justify-between transition-all cursor-pointer"
+                >
+                  <span className="flex items-center gap-2">
+                    <LogOut size={16} />
+                    Sair para o Lobby
+                  </span>
+                  <span>→</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
       </GameBackgroundStage>
     </>
