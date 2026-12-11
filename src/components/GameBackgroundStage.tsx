@@ -99,7 +99,7 @@ export const GameBackgroundStage: React.FC<GameBackgroundStageProps> = ({
         {resolvedMachineImage ? (
           <>
             <div
-              className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat pointer-events-none"
+              className="absolute inset-0 z-0 bg-cover bg-[center_top] bg-no-repeat pointer-events-none"
               style={{ backgroundImage: `url("${resolvedMachineImage}")` }}
             />
             <div className={`absolute inset-0 z-0 pointer-events-none ${machineScrimClass}`} />

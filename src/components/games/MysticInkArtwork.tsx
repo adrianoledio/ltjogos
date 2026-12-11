@@ -1,8 +1,9 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { CachedImage } from '../common/CachedImage';
+import mysticTopHeroImg from '../../assets/images/mystic_ink_top_hero_sorceress_1796946139768.jpg';
 
-export const MYSTIC_TOP_HERO = '/src/assets/images/mystic_ink_top_hero_sorceress_1796946139768.jpg';
+export const MYSTIC_TOP_HERO = mysticTopHeroImg || '/assets/aistudio/mystic_ink_top_hero_sorceress_1796946139768.jpg';
 
 // LT JOGOS Brush Logo matching Calavera style
 export function MysticLTJogosLogo() {

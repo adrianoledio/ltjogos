@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { GameLoader } from '../../components/GameLoader';
 import { ConfirmExitModal } from '../../components/ConfirmExitModal';
-import { GameBackgroundStage } from '../../components/GameBackgroundStage';
+import { GameBackgroundStage, isImageBackground } from '../../components/GameBackgroundStage';
 import { StandardGameHeader } from '../../components/games/StandardGameHeader';
 import { triggerWinConfetti, triggerBigWinConfetti } from '../../lib/confetti';
 import { CachedImage } from '../../components/common/CachedImage';
@@ -790,6 +790,10 @@ export function MysticInk() {
       ? MYSTIC_INK_SALON_BG
       : (gameConfig?.bgPage || defaultSalonBg);
 
+  const defaultMachineBg = isWildTattoo
+    ? '/assets/aistudio/wild-tattoo_9f45522e.jpg'
+    : (MYSTIC_TOP_HERO || '/assets/aistudio/mystic_ink_top_hero_sorceress_1796946139768.jpg');
+
   return (
     <>
       <style>{`
@@ -819,8 +823,9 @@ export function MysticInk() {
       <GameBackgroundStage
         salonBg={currentSalonBg}
         fallbackSalonBg={defaultSalonBg}
-        machineBg={gameConfig?.bgContainer}
-        fallbackMachineBg={isWildTattoo ? '/assets/aistudio/wild-tattoo_9f45522e.jpg' : MYSTIC_TOP_HERO}
+        machineBg={isWildTattoo ? undefined : (isImageBackground(gameConfig?.bgContainer) ? gameConfig.bgContainer : undefined)}
+        fallbackMachineBg={defaultMachineBg}
+        machineScrimClass="bg-gradient-to-b from-black/25 via-black/15 to-black/55"
         machineBaseClass={isWildTattoo ? 'bg-gradient-to-b from-[#1a0709]/95 via-[#0b0304]/95 to-[#140608]/95' : 'bg-surface-dark/95'}
         maxWidthClass={isWildTattoo ? "max-w-[460px]" : "max-w-[470px]"}
         className="font-sans"

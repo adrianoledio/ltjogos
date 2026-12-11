@@ -1,250 +1,431 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { 
-  Star, 
-  Trophy, 
-  Target, 
-  ShoppingBag, 
-  Gamepad2, 
-  Dice5, 
-  Flame, 
-  Crown, 
-  ChevronRight, 
-  ChevronDown, 
-  Sparkles,
-  Zap,
-  Bomb,
-  Cat,
-  MessageSquare
-} from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
+import { InstallPWAButton } from '../InstallPWA';
 import { toast } from 'sonner';
+import { 
+  Wallet, 
+  User as UserIcon, 
+  Bell, 
+  ChevronRight, 
+  Crown, 
+  MessageSquare, 
+  HelpCircle, 
+  ShieldCheck, 
+  LogOut, 
+  Settings, 
+  Coins,
+  Sun,
+  Moon
+} from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 
-interface DesktopSidebarProps {
-  activeCategory?: string;
-  onSelectCategory?: (category: string) => void;
-}
-
-export function DesktopSidebar({ activeCategory, onSelectCategory }: DesktopSidebarProps) {
+export function DesktopSidebar() {
+  const { user, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const location = useLocation();
-  const [isCasinoOpen, setIsCasinoOpen] = useState(true);
-
-  const isCurrent = (path: string) => location.pathname === path;
-
-  const handleCategoryClick = (cat: string) => {
-    if (onSelectCategory) {
-      onSelectCategory(cat);
-    }
-  };
+  const [showResponsavelModal, setShowResponsavelModal] = useState(false);
 
   return (
-    <aside className="hidden lg:flex flex-col w-64 shrink-0 bg-[#0c101d] border-r border-white/5 min-h-[calc(100vh-4rem)] text-slate-300 select-none sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto scrollbar-hide py-4 px-3 gap-5">
-      {/* 1. SEÇÃO DE ACESSOS RÁPIDOS (Estilo Bet7k) */}
-      <div className="space-y-1.5">
-        <Link
-          to="/app/referral"
-          className={`flex items-center justify-between px-3 py-2.5 rounded-xl border transition-all text-xs font-bold group ${
-            isCurrent('/app/referral')
-              ? 'bg-[#151c33] border-amber-400/40 text-amber-300 shadow-sm'
-              : 'bg-[#121729]/60 hover:bg-[#161d36] border-white/5 hover:border-white/10 text-slate-300 hover:text-white'
-          }`}
-        >
-          <div className="flex items-center gap-2.5">
-            <Star size={16} className="text-amber-400 fill-amber-400/20 group-hover:scale-110 transition-transform" />
-            <span>Indique e Ganhe</span>
+    <>
+      <aside className="hidden lg:flex flex-col w-[290px] shrink-0 bg-surface-card border-r border-border-rgba text-text-main select-none sticky top-16 h-[calc(100vh-4rem)] overflow-hidden shadow-[10px_0_50px_rgba(0,0,0,0.5)] z-40">
+        {/* Header do Menu Lateral (LTMENU) */}
+        <div className="p-4 border-b border-border-rgba bg-gradient-to-b from-brand-primary/5 to-transparent flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2">
+            <span className="text-lg font-black tracking-tighter text-text-main">
+              LT<span className="text-brand-primary">MENU</span>
+            </span>
           </div>
-          <ChevronRight size={14} className="text-slate-500 group-hover:text-slate-300 transition-colors" />
-        </Link>
-
-        <Link
-          to="/app/events"
-          className={`flex items-center justify-between px-3 py-2.5 rounded-xl border transition-all text-xs font-bold group ${
-            isCurrent('/app/events')
-              ? 'bg-[#151c33] border-emerald-400/40 text-emerald-300 shadow-sm'
-              : 'bg-[#121729]/60 hover:bg-[#161d36] border-white/5 hover:border-white/10 text-slate-300 hover:text-white'
-          }`}
-        >
-          <div className="flex items-center gap-2.5">
-            <Trophy size={16} className="text-emerald-400 group-hover:scale-110 transition-transform" />
-            <span>Torneios</span>
-          </div>
-          <ChevronRight size={14} className="text-slate-500 group-hover:text-slate-300 transition-colors" />
-        </Link>
-
-        <button
-          type="button"
-          onClick={() => {
-            window.dispatchEvent(new CustomEvent('open-home-tour'));
-            toast.info('Missões Diárias: Complete apostas e convites para desbloquear prêmios!');
-          }}
-          className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl border bg-[#121729]/60 hover:bg-[#161d36] border-white/5 hover:border-white/10 text-slate-300 hover:text-white transition-all text-xs font-bold group cursor-pointer"
-        >
-          <div className="flex items-center gap-2.5">
-            <Target size={16} className="text-cyan-400 group-hover:scale-110 transition-transform" />
-            <span>Missões</span>
-          </div>
-          <ChevronRight size={14} className="text-slate-500 group-hover:text-slate-300 transition-colors" />
-        </button>
-
-        <Link
-          to="/app/wallet"
-          className={`flex items-center justify-between px-3 py-2.5 rounded-xl border transition-all text-xs font-bold group ${
-            isCurrent('/app/wallet')
-              ? 'bg-[#151c33] border-purple-400/40 text-purple-300 shadow-sm'
-              : 'bg-[#121729]/60 hover:bg-[#161d36] border-white/5 hover:border-white/10 text-slate-300 hover:text-white'
-          }`}
-        >
-          <div className="flex items-center gap-2.5">
-            <ShoppingBag size={16} className="text-purple-400 group-hover:scale-110 transition-transform" />
-            <span>Loja de Tatuagens</span>
-          </div>
-          <ChevronRight size={14} className="text-slate-500 group-hover:text-slate-300 transition-colors" />
-        </Link>
-      </div>
-
-      {/* 2. SEÇÃO CASINO / JOGOS */}
-      <div className="space-y-1">
-        <button
-          type="button"
-          onClick={() => setIsCasinoOpen(!isCasinoOpen)}
-          className="w-full flex items-center justify-between px-2 py-1.5 text-[11px] font-black uppercase tracking-wider text-slate-400 hover:text-white transition-colors cursor-pointer"
-        >
-          <span>Cassino</span>
-          <ChevronDown
-            size={14}
-            className={`transition-transform duration-200 ${isCasinoOpen ? 'rotate-0' : '-rotate-90'}`}
-          />
-        </button>
-
-        {isCasinoOpen && (
-          <div className="space-y-1 pt-1">
-            <Link
-              to="/app"
-              onClick={() => handleCategoryClick('all')}
-              className={`flex items-center justify-between px-3 py-2 rounded-xl border text-xs font-medium transition-all group ${
-                activeCategory === 'all' && location.pathname === '/app'
-                  ? 'bg-[#18213d] border-brand-primary/40 text-white font-bold'
-                  : 'bg-transparent border-transparent hover:bg-[#141b30] text-slate-300 hover:text-white'
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <Gamepad2 size={16} className="text-brand-primary" />
-                <span>Jogos de Cassino</span>
-              </div>
-              <ChevronRight size={13} className="text-slate-600 group-hover:text-slate-400 transition-colors" />
-            </Link>
-
-            <Link
-              to="/app"
-              onClick={() => handleCategoryClick('roletas')}
-              className={`flex items-center justify-between px-3 py-2 rounded-xl border text-xs font-medium transition-all group ${
-                activeCategory === 'roletas' && location.pathname === '/app'
-                  ? 'bg-[#18213d] border-amber-400/40 text-white font-bold'
-                  : 'bg-transparent border-transparent hover:bg-[#141b30] text-slate-300 hover:text-white'
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <Dice5 size={16} className="text-amber-400" />
-                <span>Cassino ao Vivo</span>
-              </div>
-              <ChevronRight size={13} className="text-slate-600 group-hover:text-slate-400 transition-colors" />
-            </Link>
-
-            <Link
-              to="/app"
-              onClick={() => handleCategoryClick('slots')}
-              className={`flex items-center justify-between px-3 py-2 rounded-xl border text-xs font-medium transition-all group ${
-                activeCategory === 'slots' && location.pathname === '/app'
-                  ? 'bg-[#18213d] border-emerald-400/40 text-white font-bold'
-                  : 'bg-transparent border-transparent hover:bg-[#141b30] text-slate-300 hover:text-white'
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <Flame size={16} className="text-emerald-400" />
-                <span>Jogos Slots</span>
-              </div>
-              <ChevronRight size={13} className="text-slate-600 group-hover:text-slate-400 transition-colors" />
-            </Link>
-
-            <Link
-              to="/app"
-              onClick={() => handleCategoryClick('featured')}
-              className={`flex items-center justify-between px-3 py-2 rounded-xl border text-xs font-medium transition-all group ${
-                activeCategory === 'featured' && location.pathname === '/app'
-                  ? 'bg-[#18213d] border-purple-400/40 text-white font-bold'
-                  : 'bg-transparent border-transparent hover:bg-[#141b30] text-slate-300 hover:text-white'
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <Sparkles size={16} className="text-purple-400" />
-                <span>Exclusivos LT Jogos</span>
-              </div>
-              <ChevronRight size={13} className="text-slate-600 group-hover:text-slate-400 transition-colors" />
-            </Link>
-
-            <Link
-              to="/app/games/rouletta-ink"
-              className="flex items-center justify-between px-3 py-2 rounded-xl border border-transparent hover:bg-[#141b30] text-slate-300 hover:text-white text-xs font-medium transition-all group"
-            >
-              <div className="flex items-center gap-2.5">
-                <Zap size={16} className="text-amber-400" />
-                <span>Rouletta Ink</span>
-              </div>
-              <ChevronRight size={13} className="text-slate-600 group-hover:text-slate-400 transition-colors" />
-            </Link>
-
-            <Link
-              to="/app/games/wild-tattoo"
-              className="flex items-center justify-between px-3 py-2 rounded-xl border border-transparent hover:bg-[#141b30] text-slate-300 hover:text-white text-xs font-medium transition-all group"
-            >
-              <div className="flex items-center gap-2.5">
-                <Cat size={16} className="text-rose-400" />
-                <span>Wild Tattoo</span>
-              </div>
-              <ChevronRight size={13} className="text-slate-600 group-hover:text-slate-400 transition-colors" />
-            </Link>
-
-            <Link
-              to="/app/games/mystic-ink"
-              className="flex items-center justify-between px-3 py-2 rounded-xl border border-transparent hover:bg-[#141b30] text-slate-300 hover:text-white text-xs font-medium transition-all group"
-            >
-              <div className="flex items-center gap-2.5">
-                <Crown size={16} className="text-cyan-400" />
-                <span>Mystic Ink</span>
-              </div>
-              <ChevronRight size={13} className="text-slate-600 group-hover:text-slate-400 transition-colors" />
-            </Link>
-          </div>
-        )}
-      </div>
-
-      {/* 3. CARD CLUBE VIP & SUPORTE */}
-      <div className="mt-auto space-y-2 pt-4 border-t border-white/5">
-        <div className="p-3 rounded-2xl bg-gradient-to-br from-amber-500/10 via-amber-600/5 to-transparent border border-amber-500/20">
-          <div className="flex items-center gap-2 mb-1.5">
-            <Crown size={14} className="text-amber-400 fill-amber-400" />
-            <span className="text-[10px] font-black uppercase tracking-wider text-amber-300">Clube VIP LT</span>
-          </div>
-          <p className="text-[10px] text-slate-400 leading-tight mb-2.5">
-            Jogue seus créditos de tatuagem e desbloqueie cashback semanal.
-          </p>
-          <Link
-            to="/app/events"
-            className="block text-center py-1.5 px-3 rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-black text-[10px] uppercase tracking-wider transition-all"
-          >
-            Ver Benefícios
-          </Link>
         </div>
 
-        <a
-          href="https://wa.me/5521982331392"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-300 text-xs font-bold transition-all"
-        >
-          <MessageSquare size={14} />
-          <span>Suporte WhatsApp</span>
-        </a>
-      </div>
-    </aside>
+        {/* Informações do Usuário (Saldo, Ganhos e Nível) */}
+        <div className="p-4 bg-surface-dark/40 border-b border-border-rgba shrink-0">
+          {user ? (
+            <div className="space-y-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 via-amber-500 to-amber-600 flex items-center justify-center text-black font-black text-sm shadow-md">
+                  {user.name?.[0]?.toUpperCase() || 'U'}
+                </div>
+                <div className="overflow-hidden flex-1">
+                  <h4 className="font-bold text-sm text-text-main truncate leading-none mb-1">
+                    {user.name}
+                  </h4>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] text-text-muted truncate font-mono">
+                      ID: #{user.id?.substring(0, 6) || 'guest'}
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded-md bg-surface-dark border border-border-rgba text-[8px] font-bold text-brand-primary">
+                      NÍVEL {user.level}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Caixas de Saldo e Ganhos */}
+              <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="p-2.5 rounded-xl bg-gradient-to-r from-brand-primary/10 to-brand-secondary/5 border border-border-rgba">
+                    <p className="text-[8px] text-text-muted uppercase font-black tracking-wider leading-none">
+                      Saldo p/ Jogar
+                    </p>
+                    <p className="text-xs font-black text-brand-primary tabular-nums mt-1">
+                      R$ {Number(user.balance || 0).toFixed(2)}
+                    </p>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                    <p className="text-[8px] text-emerald-400 uppercase font-black tracking-wider leading-none">
+                      Ganhos (Resgate)
+                    </p>
+                    <p className="text-xs font-black text-emerald-400 tabular-nums mt-1">
+                      R$ {Number(user.earnings || 0).toFixed(2)}
+                    </p>
+                  </div>
+                </div>
+                <Link 
+                  to="/app/wallet"
+                  className="block w-full py-2 text-center rounded-lg bg-brand-primary hover:bg-brand-primary/80 text-[10px] text-black font-black uppercase tracking-wider transition-all shadow-md active:scale-95"
+                >
+                  Depositar / Resgatar
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <div className="py-2 text-center">
+              <p className="text-xs text-text-muted mb-3">Conecte-se para começar a jogar!</p>
+              <div className="grid grid-cols-2 gap-2">
+                <Link 
+                  to="/login" 
+                  className="py-1.5 rounded-lg bg-surface-dark hover:bg-surface-dark/80 text-xs font-bold text-center text-text-main border border-border-rgba transition-all"
+                >
+                  Entrar
+                </Link>
+                <Link 
+                  to="/register" 
+                  className="py-1.5 rounded-lg bg-brand-primary hover:bg-brand-primary/80 text-xs text-black font-black text-center transition-all"
+                >
+                  Cadastrar
+                </Link>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Lista com Rolagem dos Itens de Menu */}
+        <div className="flex-1 overflow-y-auto py-3 px-2 space-y-4 scrollbar-hide">
+          {/* Banner Instalar Web App */}
+          <div className="px-1">
+            <InstallPWAButton />
+          </div>
+
+          {/* Seção: Acessos Rápidos */}
+          <div className="space-y-1">
+            <h5 className="px-3 text-[9px] font-black uppercase tracking-widest text-text-muted/60 mb-2">
+              Acessos Rápidos
+            </h5>
+            
+            <Link 
+              to="/app" 
+              onClick={(e) => {
+                if (location.pathname === '/app') {
+                  e.preventDefault();
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+              }}
+              className={`flex items-center justify-between px-3 py-2.5 rounded-xl transition-all text-xs font-semibold ${
+                location.pathname === '/app'
+                  ? 'bg-white/10 text-text-main'
+                  : 'text-text-muted hover:text-text-main hover:bg-white/5'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-6 h-6 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-400">
+                  <Coins size={14} />
+                </div>
+                <span>Todos os Jogos</span>
+              </div>
+              <ChevronRight size={12} className="text-text-muted/30" />
+            </Link>
+
+            <Link 
+              to="/app/wallet" 
+              className={`flex items-center justify-between px-3 py-2.5 rounded-xl transition-all text-xs font-semibold ${
+                location.pathname === '/app/wallet'
+                  ? 'bg-white/10 text-text-main'
+                  : 'text-text-muted hover:text-text-main hover:bg-white/5'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-6 h-6 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-400">
+                  <Wallet size={14} />
+                </div>
+                <span>Minha Carteira</span>
+              </div>
+              <ChevronRight size={12} className="text-text-muted/30" />
+            </Link>
+
+            <Link 
+              to="/app/referral" 
+              className={`flex items-center justify-between px-3 py-2.5 rounded-xl transition-all text-xs font-semibold ${
+                location.pathname === '/app/referral'
+                  ? 'bg-white/10 text-text-main'
+                  : 'text-text-muted hover:text-text-main hover:bg-white/5'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-6 h-6 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400">
+                  <Crown size={14} />
+                </div>
+                <span>Indique e Ganhe</span>
+              </div>
+              <ChevronRight size={12} className="text-text-muted/30" />
+            </Link>
+
+            <Link 
+              to="/app/events" 
+              className={`flex items-center justify-between px-3 py-2.5 rounded-xl transition-all text-xs font-semibold ${
+                location.pathname === '/app/events'
+                  ? 'bg-white/10 text-text-main'
+                  : 'text-text-muted hover:text-text-main hover:bg-white/5'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-6 h-6 rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-400">
+                  <Bell size={14} />
+                </div>
+                <span>Eventos & Promoções</span>
+              </div>
+              <ChevronRight size={12} className="text-text-muted/30" />
+            </Link>
+          </div>
+
+          {/* Seção: Aparência (Alternador de Tema) */}
+          <div className="space-y-1">
+            <h5 className="px-3 text-[9px] font-black uppercase tracking-widest text-text-muted/60 mb-2">
+              Aparência
+            </h5>
+            <div className="px-3 py-2 rounded-xl bg-surface-dark/50 border border-border-rgba flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-6 h-6 rounded-lg bg-brand-primary/10 flex items-center justify-center text-brand-primary">
+                  {theme === 'dark' ? <Moon size={14} /> : <Sun size={14} />}
+                </div>
+                <span className="text-xs font-semibold text-text-main">
+                  Tema {theme === 'dark' ? 'Escuro' : 'Claro'}
+                </span>
+              </div>
+              
+              {/* Toggle Switch */}
+              <button 
+                onClick={toggleTheme}
+                className={`relative w-11 h-6 rounded-full p-1 transition-colors duration-200 outline-none cursor-pointer ${
+                  theme === 'dark' ? 'bg-brand-primary' : 'bg-black/10'
+                }`}
+                aria-label="Alternar tema"
+              >
+                <div 
+                  className={`w-4 h-4 rounded-full bg-white shadow-md transform duration-200 ease-in-out ${
+                    theme === 'dark' ? 'translate-x-5' : 'translate-x-0'
+                  } flex items-center justify-center`}
+                >
+                  {theme === 'dark' ? (
+                    <div className="w-1.5 h-1.5 rounded-full bg-brand-primary" />
+                  ) : (
+                    <div className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                  )}
+                </div>
+              </button>
+            </div>
+          </div>
+
+          {/* Seção: Clube VIP LT */}
+          <div className="px-3 py-3 rounded-2xl bg-gradient-to-br from-amber-500/10 to-amber-600/5 border border-amber-500/20 shadow-lg shadow-amber-500/5 relative overflow-hidden">
+            <div className="absolute right-[-10px] bottom-[-10px] text-amber-500/5 rotate-12 pointer-events-none">
+              <Crown size={80} />
+            </div>
+            <div className="flex items-center gap-2 mb-1">
+              <Crown size={14} className="text-amber-400 fill-amber-400" />
+              <span className="text-[10px] font-black uppercase tracking-widest text-amber-300">
+                CLUBE VIP LT
+              </span>
+            </div>
+            <p className="text-[10px] text-text-main/70 leading-normal mb-2">
+              Suba de nível jogando, ganhe cashback semanal e resgate bônus exclusivos.
+            </p>
+            <button 
+              onClick={() => toast.info('Em breve: Sistema de Fidelidade VIP com vantagens especiais!')}
+              className="w-full py-1.5 text-center bg-amber-400 hover:bg-amber-300 text-black font-black text-[9px] uppercase tracking-wider rounded-lg transition-all cursor-pointer"
+            >
+              Conhecer Benefícios
+            </button>
+          </div>
+
+          {/* Seção: Suporte & Segurança */}
+          <div className="space-y-1">
+            <h5 className="px-3 text-[9px] font-black uppercase tracking-widest text-text-muted/60 mb-2">
+              Suporte & Segurança
+            </h5>
+            
+            {/* WhatsApp link */}
+            <a 
+              href="https://wa.me/5521982331392" 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="flex items-center justify-between px-3 py-2.5 rounded-xl text-text-muted hover:text-text-main hover:bg-white/5 transition-all text-xs font-semibold"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-6 h-6 rounded-lg bg-green-500/10 flex items-center justify-center text-green-400">
+                  <MessageSquare size={14} />
+                </div>
+                <div className="flex flex-col">
+                  <span>Suporte WhatsApp</span>
+                  <span className="text-[10px] text-text-muted/50">+55 21 98233-1392</span>
+                </div>
+              </div>
+              <ChevronRight size={12} className="text-text-muted/30" />
+            </a>
+
+            {/* Canal link */}
+            <a 
+              href="https://whatsapp.com/channel/0029Vb8bwdNChq6OZUleSz2T" 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="flex items-center justify-between px-3 py-2.5 rounded-xl text-text-muted hover:text-text-main hover:bg-white/5 transition-all text-xs font-semibold"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-6 h-6 rounded-lg bg-green-500/10 flex items-center justify-center text-green-400">
+                  <MessageSquare size={14} />
+                </div>
+                <span>Nosso Canal</span>
+              </div>
+              <ChevronRight size={12} className="text-text-muted/30" />
+            </a>
+
+            {/* Como Funciona? Tour trigger */}
+            <button 
+              onClick={() => {
+                window.dispatchEvent(new CustomEvent('open-home-tour'));
+              }}
+              className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-amber-400 hover:text-amber-300 hover:bg-amber-500/10 transition-all text-xs font-semibold text-left border border-amber-500/20 bg-amber-500/5 cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-6 h-6 rounded-lg bg-amber-500/20 flex items-center justify-center text-amber-400">
+                  <HelpCircle size={14} />
+                </div>
+                <div className="flex flex-col">
+                  <span>Como Funciona?</span>
+                  <span className="text-[10px] text-amber-300/60 font-normal">Tour e guia da plataforma</span>
+                </div>
+              </div>
+              <ChevronRight size={12} className="text-amber-400/50" />
+            </button>
+
+            {/* Jogo Responsável modal trigger */}
+            <button 
+              onClick={() => setShowResponsavelModal(true)}
+              className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-text-muted hover:text-text-main hover:bg-white/5 transition-all text-xs font-semibold text-left cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-6 h-6 rounded-lg bg-rose-500/10 flex items-center justify-center text-rose-400">
+                  <ShieldCheck size={14} />
+                </div>
+                <span>Jogo Responsável</span>
+              </div>
+              <ChevronRight size={12} className="text-text-muted/30" />
+            </button>
+          </div>
+
+          {/* Seção: Administração (Apenas se admin) */}
+          {user?.role === 'admin' && (
+            <div className="space-y-1">
+              <h5 className="px-3 text-[9px] font-black uppercase tracking-widest text-text-muted/60 mb-2">
+                Administração
+              </h5>
+              <Link 
+                to="/app/admin" 
+                className="flex items-center justify-between px-3 py-2.5 rounded-xl text-text-muted hover:text-text-main hover:bg-white/5 transition-all text-xs font-semibold"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-6 h-6 rounded-lg bg-[#FFCC00]/10 flex items-center justify-center text-[#FFCC00]">
+                    <Settings size={14} />
+                  </div>
+                  <span>Painel do Administrador</span>
+                </div>
+                <ChevronRight size={12} className="text-text-muted/30" />
+              </Link>
+            </div>
+          )}
+        </div>
+
+        {/* Rodapé da Sidebar */}
+        <div className="p-4 border-t border-border-rgba bg-surface-dark/20 space-y-3 shrink-0">
+          <div className="flex items-center justify-between text-[10px] text-text-muted opacity-80 font-medium px-1">
+            <span>Versão 1.2.0</span>
+            <span>LT Jogos © 2026</span>
+          </div>
+          {user && (
+            <button 
+              onClick={() => logout()}
+              className="w-full py-2 flex items-center justify-center gap-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 font-bold text-xs transition-all border border-red-500/10 cursor-pointer"
+            >
+              <LogOut size={14} />
+              Sair da Conta
+            </button>
+          )}
+        </div>
+      </aside>
+
+      {/* Modal Jogo Responsável para Desktop */}
+      <AnimatePresence>
+        {showResponsavelModal && (
+          <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowResponsavelModal(false)}
+              className="fixed inset-0 bg-black/60 backdrop-blur-sm cursor-pointer"
+            />
+            
+            <motion.div 
+              initial={{ scale: 0.9, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.9, opacity: 0, y: 20 }}
+              className="w-full max-w-sm bg-surface-card border border-border-rgba rounded-3xl p-5 shadow-[0_20px_50px_rgba(0,0,0,0.5)] relative z-10 flex flex-col gap-4 overflow-hidden"
+            >
+              <div className="flex items-center gap-3 border-b border-border-rgba pb-3">
+                <div className="w-10 h-10 rounded-xl bg-rose-500/10 flex items-center justify-center text-rose-400">
+                  <ShieldCheck size={20} />
+                </div>
+                <div>
+                  <h3 className="font-black text-sm text-text-main uppercase tracking-wider">Jogo Responsável</h3>
+                  <p className="text-[10px] text-rose-400 font-bold uppercase tracking-widest">Jogue com moderação</p>
+                </div>
+              </div>
+
+              <div className="space-y-3 text-xs text-text-muted leading-relaxed max-h-[220px] overflow-y-auto pr-1">
+                <p>Na <strong>LT JOGOS</strong>, acreditamos que o entretenimento deve ser saudável e divertido. O jogo deve ser encarado como uma forma de lazer, e nunca como uma fonte de renda.</p>
+                
+                <h4 className="font-bold text-text-main text-[11px] uppercase tracking-wide mt-2">Dicas Importantes:</h4>
+                <ul className="list-disc list-inside space-y-1 pl-1">
+                  <li>Defina limites de tempo e dinheiro antes de começar.</li>
+                  <li>Nunca tente recuperar perdas sob impulso emocional.</li>
+                  <li>Jogue apenas com fundos que você pode se dar ao luxo de perder.</li>
+                  <li>Faça pausas regulares durante as sessões de jogo.</li>
+                </ul>
+
+                <p className="text-[10px] text-text-muted/60 mt-3 italic">Se você ou alguém que você conhece precisa de ajuda ou orientação, procure ajuda especializada. Permitido apenas para maiores de 18 anos.</p>
+              </div>
+
+              <button 
+                onClick={() => setShowResponsavelModal(false)}
+                className="w-full py-2.5 bg-surface-dark hover:bg-surface-dark/80 text-text-main font-bold text-xs rounded-xl border border-border-rgba transition-all uppercase tracking-wider mt-2 active:scale-95 cursor-pointer"
+              >
+                Entendi, fechar
+              </button>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }

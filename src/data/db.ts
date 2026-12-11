@@ -183,7 +183,7 @@ const DEFAULT_GAMES: GameConfig[] = [
     rtp: 95,
     thumbnail: '/assets/aistudio/718b8d40-b3e3-4abb-b1bb-183049810182_37ffb868.png',
     bgPage: '/assets/aistudio/718b8d40-b3e3-4abb-b1bb-183049810182_37ffb868.png',
-    bgContainer: 'rgba(0,0,0,0.8)',
+    bgContainer: '/assets/aistudio/mystic_ink_top_hero_sorceress_1796946139768.jpg',
     bgMusic: '',
     category: 'slots',
     featured: true,
